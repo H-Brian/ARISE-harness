@@ -18,7 +18,7 @@ $PY scripts/verify.py libero_long/t0 --episodes 20 --workers 4
 
 It reruns the program on its recorded held-out scenes and prints the new success rate next to the recorded one, with every scene whose outcome differs. `--episodes 500` runs all of them, and `--list` lists the programs. The vision profile refuses any read of simulator state, so a program cannot see object poses.
 
-`verify` in the tables marks the programs whose simulator this repository can set up. The scripts of the others are included for reading. Most programs plan arm motions with cuRobo, a numerical optimizer that needs an NVIDIA GPU.
+`verify` in the tables marks the programs whose simulator this repository can set up. The scripts of the others are included for reading. The LIBERO programs run on a CPU alone, camera rendering included. A GPU makes them faster.
 
 ## LIBERO-Long
 
