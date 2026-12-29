@@ -9,12 +9,12 @@ Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutom
 <table align="center">
   <tr>
     <td align="center" width="260"><h3>99.3%</h3>average held-out success</td>
-    <td align="center" width="260"><h3>55 tasks</h3>from 9 benchmarks, in simulation</td>
+    <td align="center" width="260"><h3>54 tasks</h3>from 9 benchmarks, in simulation</td>
     <td align="center" width="260"><h3>500 scenes</h3>held out for every task</td>
   </tr>
 </table>
 
-## 🚀 Quick start
+## Quick start
 
 **1. Hand it to your coding agent**
 
@@ -35,11 +35,9 @@ envs/mimicgen/bin/python scripts/write.py --task mimicgen/mg1_coffee_d1 --out wo
 
 Needs Linux, an NVIDIA GPU, [uv](https://docs.astral.sh/uv/) and [Claude Code](https://docs.anthropic.com/en/docs/claude-code).
 
-## 🔁 How it works
+## How it works
 
 <a href="media/arise_harness_practice.mp4"><img src="media/arise_harness_practice.gif" alt="A robot arm practising placing a square nut on a peg until it succeeds" width="100%"></a>
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="media/loop-dark.svg"><img src="media/loop-light.svg" alt="Write, run, diagnose, rewrite, until the program succeeds on held-out scenes" width="90%"></picture></p>
 
 - **Write.** The agent gets an isolated workspace with the task, a measured briefing of the simulator, the program's tools and a catalog of skills. It writes a [Graph-as-Policy](https://graph-robots.github.io/gap/) program, a graph whose nodes are short Python scripts.
 - **Run.** The program sees only calibrated RGB-D cameras and proprioception. A static check refuses any simulator access.
@@ -48,11 +46,11 @@ Needs Linux, an NVIDIA GPU, [uv](https://docs.astral.sh/uv/) and [Claude Code](h
 
 What a program sees, the debug reports and the package layout are in [`arise/README.md`](arise/README.md).
 
-## 🧩 Tasks
+## Tasks
 
-**55 tasks, 99.3% average success.** One program per task, 500 held-out scenes each. All the code is in [`programs/`](programs/README.md).
+**54 tasks, 99.3% average success.** One program per task, 500 held-out scenes each. All the code is in [`programs/`](programs/README.md).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="media/wall-dark.webp"><img src="media/wall-light.webp" alt="55 robot tasks solved by code, each with its success rate on held-out scenes" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="media/wall-dark.webp"><img src="media/wall-light.webp" alt="54 robot tasks solved by code, each with its success rate on held-out scenes" width="100%"></picture>
 
 | Benchmark | Tasks | Average held-out success |
 |---|:---:|:---:|
@@ -62,26 +60,26 @@ What a program sees, the debug reports and the package layout are in [`arise/REA
 | [**LIBERO-Object**](programs/README.md#libero-object) | 2 | **100.0%** |
 | [**RoboTwin 2.0**](programs/README.md#robotwin-20) | 11 | **99.3%** |
 | [**MimicGen**](programs/README.md#mimicgen) | 5 | **98.4%** |
-| [**RoboSimStudio**](programs/README.md#robosimstudio) | 3 | **99.9%** |
+| [**RoboSimStudio**](programs/README.md#robosimstudio) | 2 | **100.0%** |
 | [**ManiSkill3**](programs/README.md#maniskill3) | 2 | **99.0%** |
 | [**ALOHA sim**](programs/README.md#aloha-sim) | 1 | **100.0%** |
 | [**Adroit**](programs/README.md#adroit) | 1 | **100.0%** |
 | [**RoboDojo**](programs/README.md#robodojo) | 1 | **99.0%** |
 | [**SimScale**](programs/README.md#simscale) | 1 | **100.0%** |
 
-### ✅ Verify them yourself
+### Verify them yourself
 
 ```bash
 bash setup/libero.sh && source envs/libero.env
 $PY scripts/verify.py libero_long/t0 --episodes 20 --workers 4
 ```
 
-Reruns the program on its recorded held-out scenes and compares the outcome scene by scene. The simulator setups in this repository cover 51 of the 55 programs.
+Reruns the program on its recorded held-out scenes and compares the outcome scene by scene. The simulator setups in this repository cover 51 of the 54 programs.
 
-### ✍️ Write a new one
+### Write a new one
 
 `envs/<benchmark>/bin/python scripts/write.py --list` lists the tasks that an agent can start from. The *DexMimicGen*, *Adroit* and *RoboCasa* tasks are in [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
 
-## 📄 License
+## License
 
 MIT (see [`LICENSE`](LICENSE)). The simulators keep their own licenses.

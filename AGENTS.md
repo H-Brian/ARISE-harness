@@ -11,7 +11,7 @@ calibrated RGB-D cameras and proprioception, checks it on development scenes (`.
 
 - `arise/`: the package (backends per simulator, task files in `arise/tasks/<benchmark>/`, the authoring prompt in
   `arise/prompts/graph.md`, `python -m arise.rollout --help`); details in `arise/README.md`
-- `programs/`: the code of 55 programs with their held-out results; `scripts/verify.py` reruns one on its recorded scenes
+- `programs/`: the code of 54 programs with their held-out results; `scripts/verify.py` reruns one on its recorded scenes
 - `scripts/write.py`: build a workspace and run the agent; `scripts/status.py`: where a workspace stands, next command
 - `tools/drive_agent.sh`: run the authoring agent headless, turn by turn, until it writes `DONE` into `STATE`
 - `setup/`: one install script per benchmark (`envs/<benchmark>`, `envs/<benchmark>.env`)

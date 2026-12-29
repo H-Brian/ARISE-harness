@@ -1,6 +1,6 @@
 # Programs
 
-The code of 55 robot programs written by coding agents, 99.3% average success on held-out scenes. Each one solves its task in simulation from calibrated RGB-D cameras and proprioception. None of them uses a neural network, a trained policy or a human demonstration at run time.
+The code of 54 robot programs written by coding agents, 99.3% average success on held-out scenes. Each one solves its task in simulation from calibrated RGB-D cameras and proprioception. None of them uses a neural network, a trained policy or a human demonstration at run time.
 
 ```
 <benchmark>/<task>/
@@ -114,7 +114,6 @@ It reruns the program on its recorded held-out scenes and prints the new success
 |---|---|:---:|:---:|
 | [`robosimstudio/scissor_hang`](robosimstudio/scissor_hang/workflow) | Hang the scissors on the hook. | **100.0%** (500/500) |  |
 | [`robosimstudio/tape_handover`](robosimstudio/tape_handover/workflow) | Pick up the tape roll with the left arm, hand it over to the right arm, put it in the top drawer and close the drawer. | **100.0%** (500/500) |  |
-| [`robosimstudio/tape_in_drawer`](robosimstudio/tape_in_drawer/workflow) | Put the tape roll in the top drawer and close the drawer. | **99.8%** (499/500) |  |
 
 ## ManiSkill3
 
@@ -159,7 +158,7 @@ The program uses one camera of the original scene (`vil_camera`). Only the posit
 
 ## Notes
 
-- All 55 programs were rerun on 20 of their held-out scenes. 1,092 of 1,100 scenes succeeded (99.3%), and every outcome matched the recorded one. RoboSimStudio and RoboDojo ran in their original harness. Motion planning is not exactly repeatable, so a single scene can differ between runs.
+- All 54 programs were rerun on 20 of their held-out scenes. 1,072 of 1,080 scenes succeeded (99.3%), and every outcome matched the recorded one. RoboSimStudio and RoboDojo ran in their original harness. Motion planning is not exactly repeatable, so a single scene can differ between runs.
 - Each program was written on development scenes and evaluated on 500 separate held-out scenes. For a few tasks the program was revised after a held-out run and evaluated again on new scenes. The table reports the final run.
 - Unused helper scripts, debug snapshots and logging of simulator state are left out of this copy. The control code is unchanged.
 - `robotwin/place_bread_basket` keeps a pass counter in a temporary file and runs under the wider profile. It reads no simulator state.
