@@ -2,12 +2,12 @@
 
 ### 📦 What this repo is
 
-ARISE Harness (AI Recursive Self-Improvement Harness) is a harness in which a coding agent writes a program for a robot
-task in simulation and refines it until it succeeds. `scripts/write.py` builds an isolated workspace for the task and runs an authoring agent in it. That agent
-writes a Graph-as-Policy (GaP) program in `WORKSPACE/workflow/` that sees only the calibrated RGB-D cameras and
-proprioception, checks it on development scenes (`./rollout_dev.sh`, `./validate.sh`, `./show_graph.sh`)
-and runs it once on the held-out scenes (`./rollout_final.sh`, which writes `WORKSPACE/final.json`). The program is
-accepted at ≥97% held-out success.
+ARISE Harness is a recursive self-improvement harness in which a coding agent writes a program for a robot task in
+simulation and refines it until it succeeds. `scripts/write.py` builds an isolated workspace for the task and runs an
+authoring agent in it. That agent writes a Graph-as-Policy (GaP) program in `WORKSPACE/workflow/` that sees only the
+calibrated RGB-D cameras and proprioception, checks it on development scenes (`./rollout_dev.sh`, `./validate.sh`,
+`./show_graph.sh`) and runs it once on the held-out scenes (`./rollout_final.sh`, which writes
+`WORKSPACE/final.json`). The program is accepted at ≥97% held-out success.
 
 - `arise/`: the package (backends per simulator, task files in `arise/tasks/<benchmark>/`, the authoring prompt in
   `arise/prompts/graph.md`, `python -m arise.rollout --help`); details in `arise/README.md`

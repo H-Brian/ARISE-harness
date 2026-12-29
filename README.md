@@ -1,6 +1,6 @@
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.svg"><img src="media/hero-light.svg" alt="ARISE Harness. No neural nets. No training. No human demos. Just code." width="100%"></picture></h1>
 
-**ARISE Harness** is an AI recursive self-improvement harness for robots. A coding agent writes a program for a robot task and refines it until it succeeds at a high success rate on held-out scenes. The program that moves the robot is plain Python. Even perception is just code.
+**ARISE Harness** is a recursive self-improvement harness for robot tasks. A coding agent writes a program for a robot task and refines it until it succeeds at a high success rate on held-out scenes (500 per task). The program that moves the robot is plain Python. Even perception is just code.
 
 Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutomation/Berkeley-Agentic-Robotics-Toolkit) and [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
 
