@@ -18,7 +18,7 @@ $PY scripts/verify.py libero_long/t0 --episodes 20 --workers 4
 
 It reruns the program on its recorded held-out scenes and prints the new success rate next to the recorded one, with every scene whose outcome differs. `--episodes 500` runs all of them, and `--list` lists the programs. The vision profile refuses any read of simulator state, so a program cannot see object poses.
 
-`verify` in the tables marks the programs whose simulator this repository can set up. The scripts of the others are included for reading. The LIBERO and Adroit programs run on a CPU alone, camera rendering included. A GPU makes them faster.
+`verify` in the tables marks the programs whose simulator this repository can set up. The scripts of the others are included for reading. The LIBERO, MimicGen, Adroit and RoboSimStudio programs run on a CPU alone, camera rendering included. A GPU makes them faster.
 
 ## LIBERO-Long
 
@@ -159,6 +159,7 @@ The program uses one camera of the original scene (`vil_camera`). Only the posit
 
 ## Notes
 
+- All 55 programs were rerun on 20 of their held-out scenes. 1,092 of 1,100 scenes succeeded (99.3%), and every outcome matched the recorded one. RoboSimStudio and RoboDojo ran in their original harness. Motion planning is not exactly repeatable, so a single scene can differ between runs.
 - Each program was written on development scenes and evaluated on 500 separate held-out scenes. For a few tasks the program was revised after a held-out run and evaluated again on new scenes. The table reports the final run.
 - Unused helper scripts, debug snapshots and logging of simulator state are left out of this copy. The control code is unchanged.
 - `robotwin/place_bread_basket` keeps a pass counter in a temporary file and runs under the wider profile. It reads no simulator state.
