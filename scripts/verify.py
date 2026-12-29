@@ -34,6 +34,7 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", type=Path, default=ROOT / "work" / "verify")
     args = parser.parse_args()
+    args.out = args.out.resolve()
     if args.list or not args.program:
         for name in names():
             held = json.loads((PROGRAMS / name / "heldout.json").read_text())

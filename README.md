@@ -42,7 +42,7 @@ Needs Linux, an NVIDIA GPU, [uv](https://docs.astral.sh/uv/) and [Claude Code](h
 - **Write.** The agent gets an isolated workspace with the task, a measured briefing of the simulator, the program's tools and a catalog of skills. It writes a [Graph-as-Policy](https://graph-robots.github.io/gap/) program, a graph whose nodes are short Python scripts.
 - **Run.** The program sees only calibrated RGB-D cameras and proprioception. A static check refuses any simulator access.
 - **Diagnose and rewrite.** The agent studies each failure on development scenes and improves the program. Simulator state appears in these reports for debugging only.
-- **Held-out check.** The finished program runs once on held-out scenes and is accepted at ≥97% success.
+- **Held-out check.** The finished program runs on held-out scenes it has never seen. The target is ≥97% success.
 
 What a program sees, the debug reports and the package layout are in [`arise/README.md`](arise/README.md).
 

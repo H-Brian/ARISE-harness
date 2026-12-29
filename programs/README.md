@@ -84,16 +84,16 @@ It reruns the program on its recorded held-out scenes and prints the new success
 
 | Program | Task | Held-out success | `verify` |
 |---|---|:---:|:---:|
-| [`robotwin/adjust_bottle`](robotwin/adjust_bottle/workflow) | Pick up the lying bottle and lift it head-up. | **99.0%** (495/500) |  |
+| [`robotwin/adjust_bottle`](robotwin/adjust_bottle/workflow) | Pick up the lying bottle and lift it head-up. | **99.0%** (495/500) | ✓ |
 | [`robotwin/blocks_ranking_size`](robotwin/blocks_ranking_size/workflow) | Arrange three blocks in a row from largest to smallest. | **99.6%** (498/500) | ✓ |
 | [`robotwin/click_bell`](robotwin/click_bell/workflow) | Press the bell. | **100.0%** (500/500) | ✓ |
-| [`robotwin/handover_block`](robotwin/handover_block/workflow) | Hand the red block from the left arm to the right arm and place it on the target. | **99.8%** (499/500) |  |
+| [`robotwin/handover_block`](robotwin/handover_block/workflow) | Hand the red block from the left arm to the right arm and place it on the target. | **99.8%** (499/500) | ✓ |
 | [`robotwin/move_can_pot`](robotwin/move_can_pot/workflow) | Move the sauce can next to the pot. | **100.0%** (500/500) | ✓ |
-| [`robotwin/move_pillbottle_pad`](robotwin/move_pillbottle_pad/workflow) | Move the pill bottle onto the blue pad. | **99.8%** (499/500) |  |
+| [`robotwin/move_pillbottle_pad`](robotwin/move_pillbottle_pad/workflow) | Move the pill bottle onto the blue pad. | **99.8%** (499/500) | ✓ |
 | [`robotwin/pick_dual_bottles`](robotwin/pick_dual_bottles/workflow) | Pick up both bottles and hold them up. | **99.2%** (496/500) | ✓ |
 | [`robotwin/place_bread_basket`](robotwin/place_bread_basket/workflow) | Put the bread into the basket. | **96.8%** (484/500) | ✓ |
 | [`robotwin/place_mouse_pad`](robotwin/place_mouse_pad/workflow) | Place the computer mouse on the mouse pad, aligned with it. | **99.4%** (497/500) | ✓ |
-| [`robotwin/stamp_seal`](robotwin/stamp_seal/workflow) | Pick up the seal and stamp it on the coloured target square. | **99.8%** (499/500) |  |
+| [`robotwin/stamp_seal`](robotwin/stamp_seal/workflow) | Pick up the seal and stamp it on the coloured target square. | **99.8%** (499/500) | ✓ |
 | [`robotwin/turn_switch`](robotwin/turn_switch/workflow) | Flip the switch. | **98.6%** (493/500) | ✓ |
 
 ## MimicGen

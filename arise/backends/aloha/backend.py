@@ -58,7 +58,7 @@ class AlohaBackend(SubprocessBackend):
         env = dict(os.environ)
         for key in ("VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH"):
             env.pop(key, None)
-        env.update(CUDA_VISIBLE_DEVICES=str(device), MUJOCO_GL="egl", MUJOCO_EGL_DEVICE_ID="0",
+        env.update(CUDA_VISIBLE_DEVICES=str(device), MUJOCO_GL=os.environ.get("MUJOCO_GL") or "egl", MUJOCO_EGL_DEVICE_ID="0",
                    PYTHONDONTWRITEBYTECODE="1", ALOHA_ACT_REPO=self.act_repo, OMP_NUM_THREADS="2",
                    MKL_NUM_THREADS="2")
         return env
