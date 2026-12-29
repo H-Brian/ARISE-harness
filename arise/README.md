@@ -12,6 +12,7 @@ backends/         one per simulator family: how an episode is built, which tools
   robotwin/         RoboTwin 2.0 (out of process, under RoboTwin's interpreter; rt_common.py loads the task)
   aloha/            ALOHA sim insertion on the ACT repository's simulator (sims/aloha_sim)
   maniskill/        ManiSkill3 LiftPegUpright (robosuite_shim/ supplies two numpy helpers GaP's servo imports)
+  adroit/           Adroit Door, a dexterous hand on MuJoCo (Gymnasium-Robotics; in process, programs only)
   yamlab/           SimScale Put Pot on Cooktop (Isaac Sim; yam_env.py builds the evaluation env)
 tasks/            task files per benchmark: environment, cameras, success, splits, tool profile
 profiles.py       the program's tool surface (cameras and proprioception), its static check, skill registry views

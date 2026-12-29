@@ -1,6 +1,6 @@
 # Programs
 
-The code of 54 robot programs written by coding agents, 99.3% average success on held-out scenes. Each one solves its task in simulation from calibrated RGB-D cameras and proprioception. None of them uses a neural network, a trained policy or a human demonstration at run time.
+The code of 55 robot programs written by coding agents, 99.3% average success on held-out scenes. Each one solves its task in simulation from calibrated RGB-D cameras and proprioception. None of them uses a neural network, a trained policy or a human demonstration at run time.
 
 ```
 <benchmark>/<task>/
@@ -18,7 +18,7 @@ $PY scripts/verify.py libero_long/t0 --episodes 20 --workers 4
 
 It reruns the program on its recorded held-out scenes and prints the new success rate next to the recorded one, with every scene whose outcome differs. `--episodes 500` runs all of them, and `--list` lists the programs. The vision profile refuses any read of simulator state, so a program cannot see object poses.
 
-`verify` in the tables marks the programs whose simulator this repository can set up. The scripts of the others are included for reading. The LIBERO programs run on a CPU alone, camera rendering included. A GPU makes them faster.
+`verify` in the tables marks the programs whose simulator this repository can set up. The scripts of the others are included for reading. The LIBERO and Adroit programs run on a CPU alone, camera rendering included. A GPU makes them faster.
 
 ## LIBERO-Long
 
@@ -132,6 +132,16 @@ It reruns the program on its recorded held-out scenes and prints the new success
 | Program | Task | Held-out success | `verify` |
 |---|---|:---:|:---:|
 | [`aloha/insertion`](aloha/insertion/workflow) | Pick up the peg and the socket with two arms and insert the peg. | **100.0%** (500/500) | ✓ |
+
+## Adroit
+
+`bash setup/adroit.sh`
+
+| Program | Task | Held-out success | `verify` |
+|---|---|:---:|:---:|
+| [`adroit/door`](adroit/door/workflow) | Turn the latch handle and open the door with a 24-joint dexterous hand. | **100.0%** (500/500) | ✓ |
+
+The program uses one camera of the original scene (`vil_camera`). Only the position of the door varies between scenes, and the rendered depth has no noise.
 
 ## RoboDojo
 

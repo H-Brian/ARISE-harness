@@ -1,0 +1,52 @@
+{
+  "environment": {
+    "adapter": "arise.backends.adroit.backend:AdroitBackend",
+    "benchmark": "Adroit (Gymnasium-Robotics)",
+    "camera_height": 240,
+    "camera_width": 240,
+    "cameras": [
+      "vil_camera"
+    ],
+    "control_freq": 100,
+    "env_name": "AdroitHandDoor-v1"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 200,
+        "num_trials": 200,
+        "seed_start": 1000000
+      },
+      "final": {
+        "horizon": 200,
+        "num_trials": 500,
+        "seed_start": 2000000
+      }
+    }
+  },
+  "goal": "End with the door open so that the environment's native success check (door hinge angle at least 1.35 rad) holds at some control step within 200 control steps.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "vil_camera"
+    ],
+    "camera_width": 240,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "adroit_door",
+  "language_description": "Turn the latch handle and open the door with a 24-joint dexterous hand on a 4-joint floating arm.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "hand joints, door and latch angles, door frame position, native success; evaluator and debugging only"
+  },
+  "schema_version": "agent2policy-task/2"
+}

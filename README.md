@@ -9,7 +9,7 @@ Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutom
 <table align="center">
   <tr>
     <td align="center" width="260"><h3>99.3%</h3>average held-out success</td>
-    <td align="center" width="260"><h3>54 tasks</h3>from 8 benchmarks, in simulation</td>
+    <td align="center" width="260"><h3>55 tasks</h3>from 9 benchmarks, in simulation</td>
     <td align="center" width="260"><h3>500 scenes</h3>held out for every task</td>
   </tr>
 </table>
@@ -48,7 +48,7 @@ What a program sees, the debug reports and the package layout are in [`arise/REA
 
 ## 🧩 Tasks
 
-**54 tasks, 99.3% average success.** One program per task, 500 held-out scenes each. All the code is in [`programs/`](programs/README.md).
+**55 tasks, 99.3% average success.** One program per task, 500 held-out scenes each. All the code is in [`programs/`](programs/README.md).
 
 | Benchmark | Tasks | Average held-out success |
 |---|:---:|:---:|
@@ -61,6 +61,7 @@ What a program sees, the debug reports and the package layout are in [`arise/REA
 | [**RoboSimStudio**](programs/README.md#robosimstudio) | 3 | **99.9%** |
 | [**ManiSkill3**](programs/README.md#maniskill3) | 2 | **99.0%** |
 | [**ALOHA sim**](programs/README.md#aloha-sim) | 1 | **100.0%** |
+| [**Adroit**](programs/README.md#adroit) | 1 | **100.0%** |
 | [**RoboDojo**](programs/README.md#robodojo) | 1 | **99.0%** |
 | [**SimScale**](programs/README.md#simscale) | 1 | **100.0%** |
 
@@ -71,7 +72,7 @@ bash setup/libero.sh && source envs/libero.env
 $PY scripts/verify.py libero_long/t0 --episodes 20 --workers 4
 ```
 
-Reruns the program on its recorded held-out scenes and compares the outcome scene by scene. The simulator setups in this repository cover 46 of the 54 programs.
+Reruns the program on its recorded held-out scenes and compares the outcome scene by scene. The simulator setups in this repository cover 51 of the 55 programs.
 
 ### ✍️ Write a new one
 

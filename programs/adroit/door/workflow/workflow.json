@@ -1,0 +1,345 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "adroit_door_camera_only",
+  "description": "Adroit Door from RGB-D and proprioception: find the door and its handle, grasp and turn the lever, pull the door while the camera measures its angle, let go, and push it open from behind."
+ },
+ "nodes": {
+  "find_door": {
+   "type": "subgraph",
+   "ref": "find_door"
+  },
+  "turn_handle": {
+   "type": "subgraph",
+   "ref": "turn_handle",
+   "inputs": {
+    "lever": {
+     "$ref": "find_door.lever"
+    },
+    "hub": {
+     "$ref": "find_door.hub"
+    }
+   }
+  },
+  "open_door": {
+   "type": "subgraph",
+   "ref": "open_door",
+   "inputs": {
+    "hinge": {
+     "$ref": "find_door.hinge"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "find_door"
+  ],
+  [
+   "find_door",
+   "turn_handle"
+  ],
+  [
+   "turn_handle",
+   "open_door"
+  ],
+  [
+   "open_door",
+   "done"
+  ],
+  [
+   "done",
+   "END"
+  ]
+ ],
+ "conditional_edges": {},
+ "subgraphs": {
+  "find_door": {
+   "skill": "generic",
+   "inputs": {},
+   "outputs": {
+    "hinge": {
+     "$ref": "perceive_door.hinge"
+    },
+    "hub": {
+     "$ref": "perceive_door.hub"
+    },
+    "lever": {
+     "$ref": "perceive_door.lever"
+    }
+   },
+   "nodes": {
+    "perceive_door": {
+     "type": "script",
+     "script": "scripts/perceive_door.py",
+     "inputs": {}
+    },
+    "done": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "perceive_door"
+    ],
+    [
+     "perceive_door",
+     "done"
+    ],
+    [
+     "done",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "done"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "turn_handle": {
+   "skill": "generic",
+   "inputs": {
+    "lever": "Se3Pose",
+    "hub": "Se3Pose"
+   },
+   "outputs": {},
+   "nodes": {
+    "plan_grasp": {
+     "type": "script",
+     "script": "scripts/plan_grasp.py",
+     "inputs": {
+      "along": 0.0,
+      "front": -0.02,
+      "up": -0.05,
+      "yaw": 0.0,
+      "pitch": 0.25,
+      "roll": 0.0,
+      "lever": {
+       "$ref": "in.lever"
+      },
+      "hub": {
+       "$ref": "in.hub"
+      },
+      "knuckle": 1.3,
+      "middle": 1.1,
+      "tip": 1.2,
+      "thumb_turn": 0.4,
+      "thumb_fold": 0.7,
+      "thumb_tip": 0.7
+     }
+    },
+    "open_hand": {
+     "type": "tool",
+     "tool": "robot.set_hand",
+     "inputs": {
+      "joints": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "settle_steps": 1
+     }
+    },
+    "approach": {
+     "type": "tool",
+     "tool": "robot.go_to_pose",
+     "inputs": {
+      "pose": {
+       "$ref": "plan_grasp.pre"
+      },
+      "pos_tol": 0.04,
+      "rot_tol": 0.4,
+      "max_steps": 40,
+      "speed": 0.04
+     }
+    },
+    "reach": {
+     "type": "tool",
+     "tool": "robot.go_to_pose",
+     "inputs": {
+      "pose": {
+       "$ref": "plan_grasp.grasp"
+      },
+      "pos_tol": 0.022,
+      "rot_tol": 0.3,
+      "max_steps": 10,
+      "speed": 0.01
+     }
+    },
+    "grasp": {
+     "type": "tool",
+     "tool": "robot.set_hand",
+     "inputs": {
+      "joints": {
+       "$ref": "plan_grasp.closed"
+      },
+      "settle_steps": 6
+     }
+    },
+    "turn": {
+     "type": "tool",
+     "tool": "robot.rotate_palm",
+     "inputs": {
+      "axis": {
+       "$ref": "plan_grasp.turn_axis"
+      },
+      "point": {
+       "$ref": "plan_grasp.turn_center"
+      },
+      "angle": 2.0,
+      "rate": 0.12
+     }
+    },
+    "done": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan_grasp"
+    ],
+    [
+     "plan_grasp",
+     "open_hand"
+    ],
+    [
+     "open_hand",
+     "approach"
+    ],
+    [
+     "approach",
+     "reach"
+    ],
+    [
+     "reach",
+     "grasp"
+    ],
+    [
+     "grasp",
+     "turn"
+    ],
+    [
+     "turn",
+     "done"
+    ],
+    [
+     "done",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "done"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "open_door": {
+   "skill": "generic",
+   "inputs": {
+    "hinge": "Se3Pose"
+   },
+   "outputs": {},
+   "nodes": {
+    "pull_door": {
+     "type": "script",
+     "script": "scripts/pull_door.py",
+     "inputs": {
+      "hinge": {
+       "$ref": "in.hinge"
+      }
+     }
+    },
+    "let_go": {
+     "type": "script",
+     "script": "scripts/let_go.py",
+     "inputs": {
+      "angle": {
+       "$ref": "pull_door.angle"
+      },
+      "hinge": {
+       "$ref": "in.hinge"
+      }
+     }
+    },
+    "push_open": {
+     "type": "script",
+     "script": "scripts/push_open.py",
+     "inputs": {
+      "angle": {
+       "$ref": "let_go.angle"
+      },
+      "hinge": {
+       "$ref": "in.hinge"
+      }
+     }
+    },
+    "done": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "pull_door"
+    ],
+    [
+     "pull_door",
+     "let_go"
+    ],
+    [
+     "let_go",
+     "push_open"
+    ],
+    [
+     "push_open",
+     "done"
+    ],
+    [
+     "done",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "done"
+    ]
+   },
+   "on_error": "failed"
+  }
+ }
+}
