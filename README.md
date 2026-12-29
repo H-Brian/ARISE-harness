@@ -4,7 +4,7 @@
 
 Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutomation/Berkeley-Agentic-Robotics-Toolkit) and [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
 
-<a href="media/arise_harness_practice.mp4"><img src="media/arise_harness_practice.gif" alt="A robot arm practising placing a square nut on a peg until it succeeds" width="100%"></a>
+<img src="media/arise_loop.webp" alt="A robot arm puts bread into a pot on a stove, next to the graph and the code that move it. A dexterous hand opens a door." width="100%">
 
 <table align="center">
   <tr>
@@ -37,6 +37,8 @@ Needs Linux, an NVIDIA GPU, [uv](https://docs.astral.sh/uv/) and [Claude Code](h
 
 ## 🔁 How it works
 
+<a href="media/arise_harness_practice.mp4"><img src="media/arise_harness_practice.gif" alt="A robot arm practising placing a square nut on a peg until it succeeds" width="100%"></a>
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="media/loop-dark.svg"><img src="media/loop-light.svg" alt="Write, run, diagnose, rewrite, until the program succeeds on held-out scenes" width="90%"></picture></p>
 
 - **Write.** The agent gets an isolated workspace with the task, a measured briefing of the simulator, the program's tools and a catalog of skills. It writes a [Graph-as-Policy](https://graph-robots.github.io/gap/) program, a graph whose nodes are short Python scripts.
@@ -49,6 +51,8 @@ What a program sees, the debug reports and the package layout are in [`arise/REA
 ## 🧩 Tasks
 
 **55 tasks, 99.3% average success.** One program per task, 500 held-out scenes each. All the code is in [`programs/`](programs/README.md).
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="media/wall-dark.webp"><img src="media/wall-light.webp" alt="55 robot tasks solved by code, each with its success rate on held-out scenes" width="100%"></picture>
 
 | Benchmark | Tasks | Average held-out success |
 |---|:---:|:---:|
