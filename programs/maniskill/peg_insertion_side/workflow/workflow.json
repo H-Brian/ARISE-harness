@@ -1,0 +1,316 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "peg_insertion_side_vision",
+  "description": "Pick up the orange-white peg lying on the table and insert its orange end sideways into the hole of the box, from camera observations only."
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive_sg"
+  },
+  "grasp": {
+   "type": "subgraph",
+   "ref": "grasp_sg"
+  },
+  "insert": {
+   "type": "subgraph",
+   "ref": "insert_sg"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp",
+    "failed": "abort"
+   }
+  },
+  "grasp": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "insert",
+    "failed": "abort"
+   }
+  },
+  "insert": {
+   "router_field": "exit",
+   "mapping": {
+    "seated": "done",
+    "failed": "abort"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive_sg": {
+   "inputs": {},
+   "outputs": {
+    "peg_center": {
+     "$ref": "find.peg_center"
+    },
+    "peg_axis": {
+     "$ref": "find.peg_axis"
+    },
+    "peg_half_length": {
+     "$ref": "find.peg_half_length"
+    },
+    "peg_half_width": {
+     "$ref": "find.peg_half_width"
+    },
+    "hole_entrance": {
+     "$ref": "find.hole_entrance"
+    },
+    "hole_axis": {
+     "$ref": "find.hole_axis"
+    }
+   },
+   "nodes": {
+    "survey": {
+     "type": "script",
+     "script": "scripts/survey_view.py",
+     "inputs": {
+      "position": [
+       0.615,
+       -0.2,
+       0.45
+      ],
+      "yaw": -1.5708
+     }
+    },
+    "find": {
+     "type": "script",
+     "script": "scripts/perceive_scene.py",
+     "inputs": {}
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "survey"
+    ],
+    [
+     "survey",
+     "find"
+    ],
+    [
+     "find",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "grasp_sg": {
+   "inputs": {
+    "peg_center": "Vec3",
+    "peg_axis": "Vec3",
+    "peg_half_length": "float",
+    "peg_half_width": "float",
+    "hole_axis": "Vec3"
+   },
+   "outputs": {
+    "head_in_tcp": {
+     "$ref": "measure.head_in_tcp"
+    },
+    "axis_in_tcp": {
+     "$ref": "measure.axis_in_tcp"
+    },
+    "insert_yaw": {
+     "$ref": "plan.insert_yaw"
+    }
+   },
+   "nodes": {
+    "plan": {
+     "type": "script",
+     "script": "scripts/plan_grasp.py",
+     "inputs": {
+      "peg_center": {
+       "$ref": "in.peg_center"
+      },
+      "peg_axis": {
+       "$ref": "in.peg_axis"
+      },
+      "peg_half_width": {
+       "$ref": "in.peg_half_width"
+      },
+      "hole_axis": {
+       "$ref": "in.hole_axis"
+      }
+     }
+    },
+    "execute": {
+     "type": "script",
+     "script": "scripts/execute_grasp.py",
+     "inputs": {
+      "grasp_pose": {
+       "$ref": "plan.grasp_pose"
+      },
+      "pregrasp_pose": {
+       "$ref": "plan.pregrasp_pose"
+      },
+      "head_sign": {
+       "$ref": "plan.head_sign"
+      },
+      "peg_center": {
+       "$ref": "in.peg_center"
+      },
+      "peg_axis": {
+       "$ref": "in.peg_axis"
+      },
+      "peg_half_length": {
+       "$ref": "in.peg_half_length"
+      },
+      "grasp_yaw": {
+       "$ref": "plan.grasp_yaw"
+      }
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    },
+    "measure": {
+     "type": "script",
+     "script": "scripts/measure_held_peg.py",
+     "inputs": {
+      "head_prior": {
+       "$ref": "execute.head_in_tcp"
+      },
+      "axis_prior": {
+       "$ref": "execute.axis_in_tcp"
+      },
+      "peg_half_width": {
+       "$ref": "in.peg_half_width"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan"
+    ],
+    [
+     "plan",
+     "execute"
+    ],
+    [
+     "execute",
+     "measure"
+    ],
+    [
+     "measure",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "insert_sg": {
+   "inputs": {
+    "hole_entrance": "Vec3",
+    "hole_axis": "Vec3",
+    "peg_half_length": "float",
+    "head_in_tcp": "Vec3",
+    "insert_yaw": "float",
+    "axis_in_tcp": "Vec3",
+    "peg_half_width": "float"
+   },
+   "outputs": {
+    "depth_reached_m": {
+     "$ref": "push.depth_reached_m"
+    }
+   },
+   "nodes": {
+    "push": {
+     "type": "script",
+     "script": "scripts/execute_insert.py",
+     "inputs": {
+      "hole_entrance": {
+       "$ref": "in.hole_entrance"
+      },
+      "hole_axis": {
+       "$ref": "in.hole_axis"
+      },
+      "peg_half_length": {
+       "$ref": "in.peg_half_length"
+      },
+      "head_in_tcp": {
+       "$ref": "in.head_in_tcp"
+      },
+      "insert_yaw": {
+       "$ref": "in.insert_yaw"
+      },
+      "axis_in_tcp": {
+       "$ref": "in.axis_in_tcp"
+      },
+      "peg_half_width": {
+       "$ref": "in.peg_half_width"
+      }
+     }
+    },
+    "seated": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "push"
+    ],
+    [
+     "push",
+     "seated"
+    ],
+    [
+     "seated",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "seated"
+    ]
+   },
+   "on_error": "failed"
+  }
+ }
+}

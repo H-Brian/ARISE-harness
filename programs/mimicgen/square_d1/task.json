@@ -1,0 +1,116 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robosuite.mimicgen_tasks.square:SquareBackend",
+    "benchmark": "MimicGen",
+    "cameras": [
+      "agentview",
+      "frontview",
+      "robot0_eye_in_hand"
+    ],
+    "env_args": {
+      "env_kwargs": {
+        "camera_depths": false,
+        "camera_heights": 84,
+        "camera_names": [
+          "agentview",
+          "robot0_eye_in_hand"
+        ],
+        "camera_widths": 84,
+        "control_freq": 20,
+        "controller_configs": {
+          "control_delta": true,
+          "damping": 1,
+          "damping_limits": [
+            0,
+            10
+          ],
+          "impedance_mode": "fixed",
+          "input_max": 1,
+          "input_min": -1,
+          "interpolation": null,
+          "kp": 150,
+          "kp_limits": [
+            0,
+            300
+          ],
+          "orientation_limits": null,
+          "output_max": [
+            0.05,
+            0.05,
+            0.05,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "output_min": [
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.5,
+            -0.5,
+            -0.5
+          ],
+          "position_limits": null,
+          "ramp_ratio": 0.2,
+          "type": "OSC_POSE",
+          "uncouple_pos_ori": true
+        },
+        "has_offscreen_renderer": true,
+        "has_renderer": false,
+        "ignore_done": true,
+        "render_gpu_device_id": 0,
+        "reward_shaping": false,
+        "robots": [
+          "Panda"
+        ],
+        "use_camera_obs": true,
+        "use_object_obs": true
+      },
+      "env_name": "Square_D1",
+      "env_version": "1.4.1",
+      "type": 1
+    },
+    "env_name": "Square_D1"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 400,
+        "num_trials": 200,
+        "seed_start": 163000000
+      },
+      "final": {
+        "horizon": 400,
+        "num_trials": 500,
+        "seed_start": 163100000
+      }
+    }
+  },
+  "goal": "Pick the square nut up by its handle, carry it over the peg, turn it so its hole clears the peg, lower it until it slides down onto the peg, let go, so that the environment's native success predicate holds within 400 control steps.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "agentview",
+      "frontview",
+      "robot0_eye_in_hand"
+    ],
+    "camera_width": 512,
+    "camera_height": 512,
+    "skill_registries": []
+  },
+  "id": "square_d1",
+  "language_description": "Fit a square nut over a peg with a Panda robot in Square_D1, where both the nut and the peg are placed at random.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "all named MuJoCo bodies, geoms, sites, joints, joint limits, contacts, observations, and task flags"
+  },
+  "schema_version": "agent2policy-task/2"
+}

@@ -1,0 +1,382 @@
+{
+ "version": 3,
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive"
+  },
+  "pick": {
+   "type": "subgraph",
+   "ref": "pick",
+   "inputs": {
+    "tape": {
+     "$ref": "perceive.tape"
+    }
+   }
+  },
+  "handover": {
+   "type": "subgraph",
+   "ref": "handover",
+   "inputs": {
+    "grasp": {
+     "$ref": "pick.grasp"
+    }
+   }
+  },
+  "place": {
+   "type": "subgraph",
+   "ref": "place",
+   "inputs": {
+    "held": {
+     "$ref": "handover.held"
+    },
+    "drawer": {
+     "$ref": "perceive.drawer"
+    }
+   }
+  },
+  "close": {
+   "type": "subgraph",
+   "ref": "close",
+   "inputs": {
+    "drawer": {
+     "$ref": "perceive.drawer"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "route",
+   "mapping": {
+    "found": "pick",
+    "failed": "abort",
+    "unreachable": "abort",
+    "missed": "abort",
+    "dropped": "abort",
+    "blocked": "abort",
+    "not_found": "abort",
+    "disagree": "abort"
+   }
+  },
+  "pick": {
+   "router_field": "route",
+   "mapping": {
+    "grasped": "handover",
+    "failed": "abort",
+    "unreachable": "abort",
+    "missed": "abort",
+    "dropped": "abort",
+    "blocked": "abort",
+    "not_found": "abort",
+    "disagree": "abort"
+   }
+  },
+  "handover": {
+   "router_field": "route",
+   "mapping": {
+    "received": "place",
+    "failed": "abort",
+    "unreachable": "abort",
+    "missed": "abort",
+    "dropped": "abort",
+    "blocked": "abort",
+    "not_found": "abort",
+    "disagree": "abort"
+   }
+  },
+  "place": {
+   "router_field": "route",
+   "mapping": {
+    "placed": "close",
+    "failed": "abort",
+    "unreachable": "abort",
+    "missed": "abort",
+    "dropped": "abort",
+    "blocked": "abort",
+    "not_found": "abort",
+    "disagree": "abort"
+   }
+  },
+  "close": {
+   "router_field": "route",
+   "mapping": {
+    "pushed": "done",
+    "failed": "abort",
+    "unreachable": "abort",
+    "missed": "abort",
+    "dropped": "abort",
+    "blocked": "abort",
+    "not_found": "abort",
+    "disagree": "abort"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive": {
+   "inputs": {},
+   "outputs": {
+    "route": {
+     "$ref": "locate.route"
+    },
+    "tape": {
+     "$ref": "locate.tape"
+    },
+    "drawer": {
+     "$ref": "locate.drawer"
+    }
+   },
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation",
+     "inputs": {}
+    },
+    "locate": {
+     "type": "script",
+     "script": "scripts/perceive/locate_scene.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "locate"
+    ],
+    [
+     "locate",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "route",
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "pick": {
+   "inputs": {
+    "tape": "FunctionalFeature"
+   },
+   "outputs": {
+    "route": {
+     "$ref": "grasp.route"
+    },
+    "grasp": {
+     "$ref": "grasp.grasp"
+    },
+    "tape": {
+     "$ref": "look.tape"
+    }
+   },
+   "nodes": {
+    "look": {
+     "type": "script",
+     "script": "scripts/pick/look_close.py",
+     "inputs": {
+      "tape": {
+       "$ref": "in.tape"
+      }
+     }
+    },
+    "grasp": {
+     "type": "script",
+     "script": "scripts/pick/grasp_rim.py",
+     "inputs": {
+      "tape": {
+       "$ref": "look.tape"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "look"
+    ],
+    [
+     "look",
+     "grasp"
+    ],
+    [
+     "grasp",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "route",
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "handover": {
+   "inputs": {
+    "grasp": "FunctionalFeature"
+   },
+   "outputs": {
+    "route": {
+     "$ref": "receive.route"
+    },
+    "held": {
+     "$ref": "receive.held"
+    }
+   },
+   "nodes": {
+    "present": {
+     "type": "script",
+     "script": "scripts/handover/present.py",
+     "inputs": {
+      "grasp": {
+       "$ref": "in.grasp"
+      }
+     }
+    },
+    "receive": {
+     "type": "script",
+     "script": "scripts/handover/receive.py",
+     "inputs": {
+      "grasp": {
+       "$ref": "in.grasp"
+      },
+      "present_pose": {
+       "$ref": "present.present_pose"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "present"
+    ],
+    [
+     "present",
+     "receive"
+    ],
+    [
+     "receive",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "route",
+    "success_values": [
+     "received"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place": {
+   "inputs": {
+    "held": "FunctionalFeature",
+    "drawer": "FunctionalFeature"
+   },
+   "outputs": {
+    "route": {
+     "$ref": "drop.route"
+    },
+    "release_pose": {
+     "$ref": "drop.release_pose"
+    }
+   },
+   "nodes": {
+    "drop": {
+     "type": "script",
+     "script": "scripts/place/place_in_drawer.py",
+     "inputs": {
+      "held": {
+       "$ref": "in.held"
+      },
+      "drawer": {
+       "$ref": "in.drawer"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "drop"
+    ],
+    [
+     "drop",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "route",
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "close": {
+   "inputs": {
+    "drawer": "FunctionalFeature"
+   },
+   "outputs": {
+    "route": {
+     "$ref": "push.route"
+    },
+    "push_end": {
+     "$ref": "push.push_end"
+    }
+   },
+   "nodes": {
+    "push": {
+     "type": "script",
+     "script": "scripts/close/push_drawer.py",
+     "inputs": {
+      "drawer": {
+       "$ref": "in.drawer"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "push"
+    ],
+    [
+     "push",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "route",
+    "success_values": [
+     "pushed"
+    ]
+   },
+   "on_error": "failed"
+  }
+ }
+}

@@ -1,0 +1,330 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "bowl_drawer_to_plate",
+  "task": "Pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate."
+ },
+ "subgraphs": {
+  "perceive": {
+   "inputs": {},
+   "nodes": {
+    "perceive_scene": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_scene.py",
+     "inputs": {}
+    },
+    "located": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "perceive_scene"
+    ],
+    [
+     "perceive_scene",
+     "located"
+    ],
+    [
+     "located",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "bowl_center": {
+     "$ref": "perceive_scene.bowl_center"
+    },
+    "plate_center": {
+     "$ref": "perceive_scene.plate_center"
+    },
+    "bowl_rim_z": {
+     "$ref": "perceive_scene.bowl_rim_z"
+    },
+    "grasp_dir_deg": {
+     "$ref": "perceive_scene.grasp_dir_deg"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "located"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "pick_bowl": {
+   "inputs": {
+    "bowl_center": "Vec3",
+    "bowl_rim_z": "float",
+    "grasp_dir_deg": "float"
+   },
+   "nodes": {
+    "approach_rim": {
+     "type": "script",
+     "script": "scripts/pick/approach_rim.py",
+     "inputs": {
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "bowl_rim_z": {
+       "$ref": "in.bowl_rim_z"
+      },
+      "grasp_dir_deg": {
+       "$ref": "in.grasp_dir_deg"
+      }
+     }
+    },
+    "descend_close": {
+     "type": "script",
+     "script": "scripts/pick/descend_close.py",
+     "inputs": {
+      "grasp_xy": {
+       "$ref": "approach_rim.grasp_xy"
+      },
+      "rotation": {
+       "$ref": "approach_rim.rotation"
+      },
+      "bowl_rim_z": {
+       "$ref": "in.bowl_rim_z"
+      }
+     }
+    },
+    "lift": {
+     "type": "script",
+     "script": "scripts/pick/lift.py",
+     "inputs": {
+      "grasp_xy": {
+       "$ref": "approach_rim.grasp_xy"
+      },
+      "rotation": {
+       "$ref": "approach_rim.rotation"
+      },
+      "bowl_rim_z": {
+       "$ref": "in.bowl_rim_z"
+      }
+     }
+    },
+    "reopen": {
+     "type": "script",
+     "script": "scripts/pick/reopen.py",
+     "recovery": {
+      "max_visits": 1
+     },
+     "inputs": {
+      "grasp_xy": {
+       "$ref": "approach_rim.grasp_xy"
+      },
+      "rotation": {
+       "$ref": "approach_rim.rotation"
+      },
+      "bowl_rim_z": {
+       "$ref": "in.bowl_rim_z"
+      }
+     }
+    },
+    "descend_close_retry": {
+     "type": "script",
+     "script": "scripts/pick/descend_close.py",
+     "inputs": {
+      "grasp_xy": {
+       "$ref": "approach_rim.grasp_xy"
+      },
+      "rotation": {
+       "$ref": "approach_rim.rotation"
+      },
+      "bowl_rim_z": {
+       "$ref": "in.bowl_rim_z"
+      },
+      "grasp_depth": 0.036
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    },
+    "missed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "approach_rim"
+    ],
+    [
+     "approach_rim",
+     "descend_close"
+    ],
+    [
+     "lift",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ],
+    [
+     "missed",
+     "END"
+    ]
+   ],
+   "conditional_edges": {
+    "descend_close": {
+     "router_field": "status",
+     "mapping": {
+      "closed": "lift",
+      "empty": "reopen"
+     }
+    },
+    "reopen": {
+     "router_field": "status",
+     "mapping": {
+      "retry": "descend_close_retry"
+     }
+    },
+    "descend_close_retry": {
+     "router_field": "status",
+     "mapping": {
+      "closed": "lift",
+      "empty": "missed"
+     }
+    }
+   },
+   "outputs": {
+    "radial": {
+     "$ref": "approach_rim.radial"
+    },
+    "rotation": {
+     "$ref": "approach_rim.rotation"
+    },
+    "carry_z": {
+     "$ref": "lift.carry_z"
+    },
+    "grasp_tcp_z": {
+     "$ref": "lift.grasp_tcp_z"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped",
+     "missed"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place_bowl": {
+   "inputs": {
+    "plate_center": "Vec3",
+    "radial": "Vec3",
+    "rotation": "Quaternion",
+    "carry_z": "float",
+    "grasp_tcp_z": "float",
+    "bowl_rim_z": "float"
+   },
+   "nodes": {
+    "place_on_plate": {
+     "type": "script",
+     "script": "scripts/place/place_on_plate.py",
+     "inputs": {
+      "plate_center": {
+       "$ref": "in.plate_center"
+      },
+      "radial": {
+       "$ref": "in.radial"
+      },
+      "rotation": {
+       "$ref": "in.rotation"
+      },
+      "carry_z": {
+       "$ref": "in.carry_z"
+      },
+      "grasp_tcp_z": {
+       "$ref": "in.grasp_tcp_z"
+      },
+      "bowl_rim_z": {
+       "$ref": "in.bowl_rim_z"
+      }
+     }
+    },
+    "placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "place_on_plate"
+    ],
+    [
+     "place_on_plate",
+     "placed"
+    ],
+    [
+     "placed",
+     "END"
+    ]
+   ],
+   "outputs": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "blocked"
+  }
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive"
+  },
+  "pick_bowl": {
+   "type": "subgraph",
+   "ref": "pick_bowl"
+  },
+  "place_bowl": {
+   "type": "subgraph",
+   "ref": "place_bowl"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "failed": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "located": "pick_bowl",
+    "not_found": "failed"
+   }
+  },
+  "pick_bowl": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place_bowl",
+    "missed": "failed",
+    "failed": "failed"
+   }
+  },
+  "place_bowl": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "blocked": "failed"
+   }
+  }
+ }
+}

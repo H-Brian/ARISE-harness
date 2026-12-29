@@ -1,0 +1,728 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "wine_bottle_on_rack",
+    "description": "Put the wine bottle on the rack (vision-only)."
+  },
+  "nodes": {
+    "perceive": {
+      "type": "subgraph",
+      "ref": "perceive"
+    },
+    "grasp": {
+      "type": "subgraph",
+      "inputs": {
+        "axis_top": {
+          "$ref": "perceive.axis_top"
+        },
+        "base_z": {
+          "$ref": "perceive.base_z"
+        }
+      },
+      "ref": "grasp"
+    },
+    "place": {
+      "type": "subgraph",
+      "inputs": {
+        "lip_point": {
+          "$ref": "perceive.lip_point"
+        },
+        "up_slope": {
+          "$ref": "perceive.up_slope"
+        },
+        "normal": {
+          "$ref": "perceive.normal"
+        },
+        "x_axis": {
+          "$ref": "perceive.x_axis"
+        }
+      },
+      "ref": "place"
+    },
+    "verify": {
+      "type": "subgraph",
+      "inputs": {
+        "lip_point": {
+          "$ref": "perceive.lip_point"
+        },
+        "up_slope": {
+          "$ref": "perceive.up_slope"
+        },
+        "normal": {
+          "$ref": "perceive.normal"
+        },
+        "x_axis": {
+          "$ref": "perceive.x_axis"
+        },
+        "start_top": {
+          "$ref": "perceive.axis_top"
+        },
+        "table_z": {
+          "$ref": "perceive.base_z"
+        }
+      },
+      "ref": "verify"
+    },
+    "success": {
+      "type": "end",
+      "status": "success"
+    },
+    "failure": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive"
+    ],
+    [
+      "success",
+      "END"
+    ],
+    [
+      "failure",
+      "END"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive": {
+      "router_field": "_exit",
+      "mapping": {
+        "found": "grasp",
+        "not_found": "failure"
+      }
+    },
+    "grasp": {
+      "router_field": "_exit",
+      "mapping": {
+        "grasped": "place",
+        "failed": "failure"
+      }
+    },
+    "place": {
+      "router_field": "_exit",
+      "mapping": {
+        "placed": "verify",
+        "blocked": "failure"
+      }
+    },
+    "verify": {
+      "router_field": "_exit",
+      "mapping": {
+        "on_rack": "success",
+        "not_on_rack": "failure",
+        "verify_error": "failure"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive": {
+      "skill": "perceiving-support-surfaces",
+      "inputs": {},
+      "outputs": {
+        "axis_top": {
+          "$ref": "bottle.axis_top"
+        },
+        "base_z": {
+          "$ref": "bottle.base_z"
+        },
+        "lip_point": {
+          "$ref": "rack.lip_point"
+        },
+        "up_slope": {
+          "$ref": "rack.up_slope"
+        },
+        "normal": {
+          "$ref": "rack.normal"
+        },
+        "x_axis": {
+          "$ref": "rack.x_axis"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "workspace": {
+          "type": "tool",
+          "tool": "robot.describe_workspace"
+        },
+        "table": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "camera_name": "robot0_eye_in_hand",
+            "known_height": {
+              "$ref": "workspace.surface_z"
+            }
+          },
+          "script": "scripts/perceive/perceive_support.py"
+        },
+        "bottle": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "table_z": {
+              "$ref": "table.height"
+            }
+          },
+          "script": "scripts/perceive/locate_bottle.py"
+        },
+        "rack": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "camera_name": "agentview",
+            "table_z": {
+              "$ref": "table.height"
+            }
+          },
+          "script": "scripts/perceive/locate_rack_slot.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "workspace"
+        ],
+        [
+          "workspace",
+          "table"
+        ],
+        [
+          "table",
+          "bottle"
+        ],
+        [
+          "bottle",
+          "rack"
+        ],
+        [
+          "rack",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp": {
+      "skill": "grasping-bottle-neck",
+      "inputs": {
+        "axis_top": "Vec3",
+        "base_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 4
+          },
+          "tool": "robot.open_gripper"
+        },
+        "compute_grasp": {
+          "type": "script",
+          "inputs": {
+            "axis_top": {
+              "$ref": "in.axis_top"
+            },
+            "base_z": {
+              "$ref": "in.base_z"
+            },
+            "grip_height_m": 0.135,
+            "lift_z": 0.4,
+            "pre_clearance_m": 0.04
+          },
+          "script": "scripts/grasp/compute_neck_grasp.py"
+        },
+        "approach": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.pregrasp"
+            }
+          },
+          "script": "scripts/grasp/move_to.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.grasp"
+            },
+            "cartesian": true
+          },
+          "script": "scripts/grasp/move_to.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 12
+          },
+          "tool": "robot.close_gripper"
+        },
+        "measure_grip": {
+          "type": "script",
+          "script": "scripts/grasp/measure_grip.py"
+        },
+        "check_hold": {
+          "type": "router",
+          "inputs": {
+            "held": {
+              "$ref": "measure_grip.held"
+            }
+          },
+          "script": "scripts/grasp/check_hold.py"
+        },
+        "reopen": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 6
+          },
+          "tool": "robot.open_gripper"
+        },
+        "raise_hand": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.pregrasp"
+            },
+            "cartesian": true
+          },
+          "script": "scripts/grasp/move_to.py"
+        },
+        "reobserve": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "relocate": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "reobserve"
+            },
+            "table_z": {
+              "$ref": "in.base_z"
+            }
+          },
+          "script": "scripts/grasp/locate_bottle.py"
+        },
+        "compute_regrasp": {
+          "type": "script",
+          "inputs": {
+            "axis_top": {
+              "$ref": "relocate.axis_top"
+            },
+            "base_z": {
+              "$ref": "in.base_z"
+            },
+            "grip_height_m": 0.135,
+            "lift_z": 0.4,
+            "pre_clearance_m": 0.04
+          },
+          "script": "scripts/grasp/compute_neck_grasp.py"
+        },
+        "reapproach": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_regrasp.pregrasp"
+            }
+          },
+          "script": "scripts/grasp/move_to.py"
+        },
+        "redescend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_regrasp.grasp"
+            },
+            "cartesian": true
+          },
+          "script": "scripts/grasp/move_to.py"
+        },
+        "reclose": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 12
+          },
+          "tool": "robot.close_gripper"
+        },
+        "remeasure_grip": {
+          "type": "script",
+          "script": "scripts/grasp/measure_grip.py"
+        },
+        "recheck_hold": {
+          "type": "router",
+          "inputs": {
+            "held": {
+              "$ref": "remeasure_grip.held"
+            }
+          },
+          "script": "scripts/grasp/check_hold.py"
+        },
+        "give_up": {
+          "type": "script",
+          "inputs": {
+            "fraction": {
+              "$ref": "remeasure_grip.width_m"
+            }
+          },
+          "script": "scripts/grasp/give_up.py"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "z": {
+              "$ref": "compute_grasp.lift.position.z"
+            }
+          },
+          "script": "scripts/grasp/lift_straight.py"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "open"
+        ],
+        [
+          "open",
+          "compute_grasp"
+        ],
+        [
+          "compute_grasp",
+          "approach"
+        ],
+        [
+          "approach",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "measure_grip"
+        ],
+        [
+          "measure_grip",
+          "check_hold"
+        ],
+        [
+          "reopen",
+          "raise_hand"
+        ],
+        [
+          "raise_hand",
+          "reobserve"
+        ],
+        [
+          "reobserve",
+          "relocate"
+        ],
+        [
+          "relocate",
+          "compute_regrasp"
+        ],
+        [
+          "compute_regrasp",
+          "reapproach"
+        ],
+        [
+          "reapproach",
+          "redescend"
+        ],
+        [
+          "redescend",
+          "reclose"
+        ],
+        [
+          "reclose",
+          "remeasure_grip"
+        ],
+        [
+          "remeasure_grip",
+          "recheck_hold"
+        ],
+        [
+          "give_up",
+          "grasped"
+        ],
+        [
+          "lift",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "check_hold": {
+          "router_field": null,
+          "mapping": {
+            "held": "lift",
+            "missed": "reopen"
+          }
+        },
+        "recheck_hold": {
+          "router_field": null,
+          "mapping": {
+            "held": "lift",
+            "missed": "give_up"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place": {
+      "skill": "laying-bottle-in-rack",
+      "inputs": {
+        "lip_point": "Vec3",
+        "up_slope": "Vec3",
+        "normal": "Vec3",
+        "x_axis": "Vec3"
+      },
+      "outputs": {},
+      "nodes": {
+        "compute_place": {
+          "type": "script",
+          "inputs": {
+            "lip_point": {
+              "$ref": "in.lip_point"
+            },
+            "up_slope": {
+              "$ref": "in.up_slope"
+            },
+            "normal": {
+              "$ref": "in.normal"
+            },
+            "x_axis": {
+              "$ref": "in.x_axis"
+            },
+            "grip_height_m": 0.135,
+            "elevation_deg": 45.0,
+            "base_clear_m": 0.025,
+            "lip_gap_m": 0.015,
+            "x_offset_m": 0.0,
+            "pre_lift_m": 0.06,
+            "close_sign": 1.0
+          },
+          "script": "scripts/place/compute_rack_place.py"
+        },
+        "transport": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_place.pre_place"
+            }
+          },
+          "script": "scripts/place/move_to.py"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_place.place"
+            },
+            "cartesian": true
+          },
+          "script": "scripts/place/move_to.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 10
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_place.retreat"
+            },
+            "cartesian": true
+          },
+          "script": "scripts/place/move_to.py"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "compute_place"
+        ],
+        [
+          "compute_place",
+          "transport"
+        ],
+        [
+          "transport",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    },
+    "verify": {
+      "skill": "verifying-rack-placement",
+      "inputs": {
+        "lip_point": "Vec3",
+        "up_slope": "Vec3",
+        "normal": "Vec3",
+        "x_axis": "Vec3",
+        "start_top": "Vec3",
+        "table_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "measure": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "lip_point": {
+              "$ref": "in.lip_point"
+            },
+            "up_slope": {
+              "$ref": "in.up_slope"
+            },
+            "normal": {
+              "$ref": "in.normal"
+            },
+            "x_axis": {
+              "$ref": "in.x_axis"
+            },
+            "start_top": {
+              "$ref": "in.start_top"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            }
+          },
+          "script": "scripts/verify/verify_on_rack.py"
+        },
+        "check": {
+          "type": "router",
+          "inputs": {
+            "on_rack": {
+              "$ref": "measure.on_rack"
+            }
+          },
+          "script": "scripts/verify/route_verdict.py"
+        },
+        "on_rack": {
+          "type": "noop"
+        },
+        "not_on_rack": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "measure"
+        ],
+        [
+          "measure",
+          "check"
+        ],
+        [
+          "on_rack",
+          "END"
+        ],
+        [
+          "not_on_rack",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "check": {
+          "router_field": null,
+          "mapping": {
+            "on_rack": "on_rack",
+            "not_on_rack": "not_on_rack"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "on_rack",
+          "not_on_rack"
+        ]
+      },
+      "on_error": "verify_error"
+    }
+  }
+}

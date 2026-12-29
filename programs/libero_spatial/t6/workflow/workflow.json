@@ -1,0 +1,398 @@
+{
+ "version": 3,
+ "subgraphs": {
+  "perceive": {
+   "inputs": {},
+   "outputs": {
+    "bowl": {
+     "$ref": "locate.bowl"
+    },
+    "plate": {
+     "$ref": "locate.plate"
+    },
+    "finger_drop": {
+     "$ref": "locate.finger_drop"
+    }
+   },
+   "nodes": {
+    "locate": {
+     "type": "script",
+     "script": "scripts/perceive/locate_bowl_and_plate.py",
+     "inputs": {}
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "locate"
+    ],
+    [
+     "locate",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "found",
+     "not_found"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "grasp": {
+   "inputs": {
+    "bowl": "Vec3",
+    "finger_drop": "float"
+   },
+   "outputs": {
+    "rotation": {
+     "$ref": "approach.rotation"
+    },
+    "grasp_xy": {
+     "$ref": "approach.grasp_xy"
+    },
+    "grasp_z": {
+     "$ref": "descend.grasp_z"
+    }
+   },
+   "nodes": {
+    "approach": {
+     "type": "script",
+     "script": "scripts/grasp/approach_rim.py",
+     "inputs": {
+      "bowl": {
+       "$ref": "in.bowl"
+      },
+      "finger_drop": {
+       "$ref": "in.finger_drop"
+      }
+     }
+    },
+    "descend": {
+     "type": "script",
+     "script": "scripts/grasp/descend_close.py",
+     "inputs": {
+      "bowl": {
+       "$ref": "in.bowl"
+      },
+      "rotation": {
+       "$ref": "approach.rotation"
+      },
+      "grasp_xy": {
+       "$ref": "approach.grasp_xy"
+      },
+      "finger_drop": {
+       "$ref": "in.finger_drop"
+      }
+     }
+    },
+    "lift": {
+     "type": "script",
+     "script": "scripts/grasp/lift_verify.py",
+     "inputs": {
+      "rotation": {
+       "$ref": "approach.rotation"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "approach"
+    ],
+    [
+     "approach",
+     "descend"
+    ],
+    [
+     "descend",
+     "lift"
+    ],
+    [
+     "lift",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "held",
+     "missed"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place": {
+   "inputs": {
+    "bowl": "Vec3",
+    "plate": "Vec3",
+    "rotation": "Quaternion",
+    "grasp_xy": "Vec3",
+    "grasp_z": "float",
+    "finger_drop": "float"
+   },
+   "outputs": {},
+   "nodes": {
+    "carry": {
+     "type": "script",
+     "script": "scripts/place/carry_over_plate.py",
+     "inputs": {
+      "bowl": {
+       "$ref": "in.bowl"
+      },
+      "plate": {
+       "$ref": "in.plate"
+      },
+      "grasp_xy": {
+       "$ref": "in.grasp_xy"
+      },
+      "rotation": {
+       "$ref": "in.rotation"
+      }
+     }
+    },
+    "release": {
+     "type": "script",
+     "script": "scripts/place/lower_release.py",
+     "inputs": {
+      "bowl": {
+       "$ref": "in.bowl"
+      },
+      "plate": {
+       "$ref": "in.plate"
+      },
+      "target_xy": {
+       "$ref": "carry.target_xy"
+      },
+      "grasp_z": {
+       "$ref": "in.grasp_z"
+      },
+      "rotation": {
+       "$ref": "in.rotation"
+      },
+      "finger_drop": {
+       "$ref": "in.finger_drop"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "carry"
+    ],
+    [
+     "carry",
+     "release"
+    ],
+    [
+     "release",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "recover": {
+   "inputs": {
+    "rotation": "Quaternion"
+   },
+   "outputs": {},
+   "nodes": {
+    "clear_view": {
+     "type": "script",
+     "script": "scripts/recover/clear_view.py",
+     "inputs": {
+      "rotation": {
+       "$ref": "in.rotation"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "clear_view"
+    ],
+    [
+     "clear_view",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "clear"
+    ]
+   },
+   "on_error": "failed"
+  }
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive"
+  },
+  "grasp": {
+   "type": "subgraph",
+   "ref": "grasp",
+   "inputs": {
+    "bowl": {
+     "$ref": "perceive.bowl"
+    },
+    "finger_drop": {
+     "$ref": "perceive.finger_drop"
+    }
+   }
+  },
+  "place": {
+   "type": "subgraph",
+   "ref": "place",
+   "inputs": {
+    "bowl": {
+     "$ref": "perceive.bowl"
+    },
+    "plate": {
+     "$ref": "perceive.plate"
+    },
+    "rotation": {
+     "$ref": "grasp.rotation"
+    },
+    "grasp_xy": {
+     "$ref": "grasp.grasp_xy"
+    },
+    "grasp_z": {
+     "$ref": "grasp.grasp_z"
+    },
+    "finger_drop": {
+     "$ref": "perceive.finger_drop"
+    }
+   }
+  },
+  "recover": {
+   "type": "subgraph",
+   "ref": "recover",
+   "inputs": {
+    "rotation": {
+     "$ref": "grasp.rotation"
+    }
+   }
+  },
+  "perceive_retry": {
+   "type": "subgraph",
+   "ref": "perceive"
+  },
+  "grasp_retry": {
+   "type": "subgraph",
+   "ref": "grasp",
+   "inputs": {
+    "bowl": {
+     "$ref": "perceive_retry.bowl"
+    },
+    "finger_drop": {
+     "$ref": "perceive_retry.finger_drop"
+    }
+   }
+  },
+  "place_retry": {
+   "type": "subgraph",
+   "ref": "place",
+   "inputs": {
+    "bowl": {
+     "$ref": "perceive_retry.bowl"
+    },
+    "plate": {
+     "$ref": "perceive_retry.plate"
+    },
+    "rotation": {
+     "$ref": "grasp_retry.rotation"
+    },
+    "grasp_xy": {
+     "$ref": "grasp_retry.grasp_xy"
+    },
+    "grasp_z": {
+     "$ref": "grasp_retry.grasp_z"
+    },
+    "finger_drop": {
+     "$ref": "perceive_retry.finger_drop"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp",
+    "not_found": "abort",
+    "failed": "abort"
+   }
+  },
+  "grasp": {
+   "router_field": "exit",
+   "mapping": {
+    "held": "place",
+    "missed": "recover",
+    "failed": "abort"
+   }
+  },
+  "place": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "failed": "abort"
+   }
+  },
+  "recover": {
+   "router_field": "exit",
+   "mapping": {
+    "clear": "perceive_retry",
+    "failed": "abort"
+   }
+  },
+  "perceive_retry": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp_retry",
+    "not_found": "abort",
+    "failed": "abort"
+   }
+  },
+  "grasp_retry": {
+   "router_field": "exit",
+   "mapping": {
+    "held": "place_retry",
+    "missed": "abort",
+    "failed": "abort"
+   }
+  },
+  "place_retry": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "failed": "abort"
+   }
+  }
+ }
+}

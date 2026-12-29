@@ -1,0 +1,326 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "milk_to_basket",
+    "description": "Pick up the milk and place it in the basket (vision)."
+  },
+  "nodes": {
+    "perceive_scene": {
+      "type": "subgraph",
+      "ref": "perceive_scene"
+    },
+    "grasp_milk": {
+      "type": "subgraph",
+      "ref": "grasp_milk"
+    },
+    "place_in_basket": {
+      "type": "subgraph",
+      "ref": "place_in_basket"
+    },
+    "done": {
+      "type": "end",
+      "status": "success"
+    },
+    "abort": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive_scene"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive_scene": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_milk",
+        "not_found": "abort"
+      }
+    },
+    "grasp_milk": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "place_in_basket",
+        "missed": "abort",
+        "failed": "abort"
+      }
+    },
+    "place_in_basket": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "done",
+        "blocked": "abort"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive_scene": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "milk_center": {
+          "$ref": "perceive.milk_center"
+        },
+        "milk_top_z": {
+          "$ref": "perceive.milk_top_z"
+        },
+        "container_mask": {
+          "$ref": "perceive_basket.mask"
+        },
+        "target_obb": {
+          "$ref": "perceive.milk_obb"
+        },
+        "container_obb": {
+          "$ref": "perceive.basket_obb"
+        },
+        "basket_center": {
+          "$ref": "perceive.basket_center"
+        },
+        "basket_rim_z": {
+          "$ref": "perceive.basket_rim_z"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "perceive_basket": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "camera_name": "agentview",
+            "min_height_m": 0.02,
+            "max_height_m": 0.25,
+            "min_points": 3000,
+            "max_footprint_m": 0.3,
+            "select": "largest"
+          },
+          "script": "scripts/perceive_scene/perceive_by_height.py"
+        },
+        "perceive": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "observe.cameras"
+            },
+            "camera_name": "agentview",
+            "basket_route": {
+              "$ref": "perceive_basket.route"
+            },
+            "basket_obb": {
+              "$ref": "perceive_basket.obb"
+            }
+          },
+          "script": "scripts/perceive_scene/pick_milk_by_height.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "perceive_basket"
+        ],
+        [
+          "perceive_basket",
+          "perceive"
+        ],
+        [
+          "perceive",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_milk": {
+      "skill": "grasping-carton-top-down",
+      "inputs": {
+        "milk_center": "Vec3",
+        "milk_top_z": "float"
+      },
+      "outputs": {
+        "grasp_position": {
+          "$ref": "approach.grasp_position"
+        }
+      },
+      "nodes": {
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 5
+          },
+          "tool": "robot.open_gripper"
+        },
+        "approach": {
+          "type": "script",
+          "inputs": {
+            "target_center": {
+              "$ref": "in.milk_center"
+            },
+            "target_top_z": {
+              "$ref": "in.milk_top_z"
+            },
+            "grasp_depth_below_top_m": 0.042,
+            "hover_above_top_m": 0.05
+          },
+          "script": "scripts/grasp_milk/approach_and_descend.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 15
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "lift_z": 0.27
+          },
+          "script": "scripts/grasp_milk/lift_and_check.py"
+        },
+        "grasped": {
+          "type": "noop"
+        },
+        "missed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "open"
+        ],
+        [
+          "open",
+          "approach"
+        ],
+        [
+          "approach",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "grasped",
+          "END"
+        ],
+        [
+          "missed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "lift": {
+          "router_field": "route",
+          "mapping": {
+            "held": "grasped",
+            "empty": "missed"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped",
+          "missed"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_in_basket": {
+      "skill": "transporting-objects",
+      "inputs": {
+        "basket_center": "Vec3",
+        "basket_rim_z": "float",
+        "grasp_position": "Vec3"
+      },
+      "outputs": {
+        "place_position": {
+          "$ref": "transport.place_position"
+        }
+      },
+      "nodes": {
+        "transport": {
+          "type": "script",
+          "inputs": {
+            "container_center": {
+              "$ref": "in.basket_center"
+            },
+            "container_rim_z": {
+              "$ref": "in.basket_rim_z"
+            },
+            "grasp_position": {
+              "$ref": "in.grasp_position"
+            },
+            "carry_clearance_m": 0.03,
+            "release_below_rim_m": 0.0
+          },
+          "script": "scripts/place_in_basket/transport_descend.py"
+        },
+        "release": {
+          "type": "script",
+          "inputs": {
+            "place_position": {
+              "$ref": "transport.place_position"
+            }
+          },
+          "script": "scripts/place_in_basket/place_release.py"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "transport"
+        ],
+        [
+          "transport",
+          "release"
+        ],
+        [
+          "release",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    }
+  }
+}

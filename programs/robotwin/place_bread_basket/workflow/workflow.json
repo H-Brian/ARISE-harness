@@ -1,0 +1,782 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "place_bread_basket_vision",
+  "task": "robotwin_place_bread_basket: put every bread into the basket, both grippers open"
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive"
+  },
+  "pick": {
+   "type": "subgraph",
+   "ref": "pick"
+  },
+  "place": {
+   "type": "subgraph",
+   "ref": "place"
+  },
+  "finish": {
+   "type": "subgraph",
+   "ref": "finish"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "failed": {
+   "type": "end",
+   "status": "failure",
+   "recovery": [
+    {
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "arm_id": 0
+     }
+    },
+    {
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "arm_id": 1
+     }
+    }
+   ]
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "pick",
+    "none": "finish",
+    "perception_failed": "failed"
+   }
+  },
+  "pick": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place",
+    "missed": "perceive",
+    "grasp_failed": "perceive"
+   }
+  },
+  "place": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "perceive",
+    "blocked": "perceive"
+   }
+  },
+  "finish": {
+   "router_field": "exit",
+   "mapping": {
+    "finished": "done",
+    "failed": "failed"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive": {
+   "skill": "perceive-bread-by-height",
+   "inputs": {},
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation",
+     "inputs": {}
+    },
+    "scene": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_scene.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      }
+     }
+    },
+    "select": {
+     "type": "script",
+     "script": "scripts/perceive/select_next.py",
+     "inputs": {
+      "breads": {
+       "$ref": "scene.breads"
+      },
+      "basket": {
+       "$ref": "scene.basket"
+      }
+     }
+    },
+    "decide": {
+     "type": "router",
+     "script": "scripts/perceive/decide.py",
+     "inputs": {
+      "route": {
+       "$ref": "select.route"
+      }
+     }
+    },
+    "found": {
+     "type": "noop"
+    },
+    "none": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "scene"
+    ],
+    [
+     "scene",
+     "select"
+    ],
+    [
+     "select",
+     "decide"
+    ],
+    [
+     "found",
+     "END"
+    ],
+    [
+     "none",
+     "END"
+    ]
+   ],
+   "conditional_edges": {
+    "decide": {
+     "router_field": null,
+     "mapping": {
+      "found": "found",
+      "none": "none"
+     }
+    }
+   },
+   "outputs": {
+    "target_x": {
+     "$ref": "select.target_x"
+    },
+    "target_y": {
+     "$ref": "select.target_y"
+    },
+    "target_yaw": {
+     "$ref": "select.target_yaw"
+    },
+    "target_height": {
+     "$ref": "select.target_height"
+    },
+    "target_width": {
+     "$ref": "select.target_width"
+    },
+    "arm_id": {
+     "$ref": "select.arm_id"
+    },
+    "place_x": {
+     "$ref": "select.place_x"
+    },
+    "place_y": {
+     "$ref": "select.place_y"
+    },
+    "basket_yaw": {
+     "$ref": "select.basket_yaw"
+    },
+    "basket_rim": {
+     "$ref": "select.basket_rim"
+    },
+    "basket_x": {
+     "$ref": "select.basket_x"
+    },
+    "basket_y": {
+     "$ref": "select.basket_y"
+    },
+    "basket_half_a": {
+     "$ref": "select.basket_half_a"
+    },
+    "basket_half_b": {
+     "$ref": "select.basket_half_b"
+    },
+    "basket_region_yaw": {
+     "$ref": "select.basket_region_yaw"
+    },
+    "basket_contents": {
+     "$ref": "select.basket_contents"
+    },
+    "n_remaining": {
+     "$ref": "select.n_remaining"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found",
+     "none"
+    ]
+   },
+   "on_error": "perception_failed"
+  },
+  "pick": {
+   "skill": "grasp-bread-top-down",
+   "inputs": {
+    "target_x": "float",
+    "target_y": "float",
+    "target_yaw": "float",
+    "target_height": "float",
+    "target_width": "float",
+    "basket_x": "float",
+    "basket_y": "float",
+    "basket_half_a": "float",
+    "basket_half_b": "float",
+    "basket_region_yaw": "float",
+    "arm_id": "int"
+   },
+   "nodes": {
+    "open": {
+     "type": "script",
+     "script": "scripts/pick/open_if_needed.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      }
+     }
+    },
+    "plan_look": {
+     "type": "script",
+     "script": "scripts/pick/plan_grasp.py",
+     "inputs": {
+      "target_x": {
+       "$ref": "in.target_x"
+      },
+      "target_y": {
+       "$ref": "in.target_y"
+      },
+      "target_yaw": {
+       "$ref": "in.target_yaw"
+      },
+      "target_height": {
+       "$ref": "in.target_height"
+      },
+      "target_width": {
+       "$ref": "in.target_width"
+      },
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "approach_m": 0.12
+     }
+    },
+    "look": {
+     "type": "script",
+     "script": "scripts/pick/move_tcp.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "tcp": {
+       "$ref": "plan_look.pre_tcp"
+      },
+      "close_yaw": {
+       "$ref": "plan_look.close_yaw"
+      },
+      "z_fallbacks": [
+       0.03,
+       0.05
+      ]
+     }
+    },
+    "refine": {
+     "type": "script",
+     "script": "scripts/pick/refine_target.py",
+     "inputs": {
+      "target_x": {
+       "$ref": "in.target_x"
+      },
+      "target_y": {
+       "$ref": "in.target_y"
+      },
+      "target_yaw": {
+       "$ref": "in.target_yaw"
+      },
+      "target_height": {
+       "$ref": "in.target_height"
+      },
+      "target_width": {
+       "$ref": "in.target_width"
+      },
+      "basket_x": {
+       "$ref": "in.basket_x"
+      },
+      "basket_y": {
+       "$ref": "in.basket_y"
+      },
+      "basket_half_a": {
+       "$ref": "in.basket_half_a"
+      },
+      "basket_half_b": {
+       "$ref": "in.basket_half_b"
+      },
+      "basket_region_yaw": {
+       "$ref": "in.basket_region_yaw"
+      },
+      "arm_id": {
+       "$ref": "in.arm_id"
+      }
+     }
+    },
+    "plan": {
+     "type": "script",
+     "script": "scripts/pick/plan_grasp.py",
+     "inputs": {
+      "target_x": {
+       "$ref": "refine.target_x"
+      },
+      "target_y": {
+       "$ref": "refine.target_y"
+      },
+      "target_yaw": {
+       "$ref": "refine.target_yaw"
+      },
+      "target_height": {
+       "$ref": "refine.target_height"
+      },
+      "target_width": {
+       "$ref": "refine.target_width"
+      },
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "ref_yaw": {
+       "$ref": "look.close_yaw"
+      },
+      "approach_m": 0.05
+     }
+    },
+    "align": {
+     "type": "script",
+     "script": "scripts/pick/move_tcp.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "tcp": {
+       "$ref": "plan.pre_tcp"
+      },
+      "close_yaw": {
+       "$ref": "plan.close_yaw"
+      },
+      "allow_flip": false,
+      "attempts": 3,
+      "z_fallbacks": [
+       0.02
+      ]
+     }
+    },
+    "descend": {
+     "type": "script",
+     "script": "scripts/pick/move_tcp.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "tcp": {
+       "$ref": "plan.grasp_tcp"
+      },
+      "close_yaw": {
+       "$ref": "align.close_yaw"
+      },
+      "allow_flip": false,
+      "attempts": 3
+     }
+    },
+    "close": {
+     "type": "script",
+     "script": "scripts/pick/close_gentle.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "width_m": {
+       "$ref": "refine.target_width"
+      }
+     }
+    },
+    "lift": {
+     "type": "script",
+     "script": "scripts/pick/move_tcp.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "tcp": {
+       "$ref": "plan.lift_tcp"
+      },
+      "close_yaw": {
+       "$ref": "descend.close_yaw"
+      },
+      "allow_flip": false,
+      "attempts": 3,
+      "z_fallbacks": [
+       0.03,
+       0.06,
+       0.09
+      ]
+     }
+    },
+    "check": {
+     "type": "script",
+     "script": "scripts/pick/check_held.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "bread_height_m": {
+       "$ref": "plan.bread_height_m"
+      },
+      "grasp_height_m": {
+       "$ref": "plan.grasp_height_m"
+      }
+     }
+    },
+    "decide": {
+     "type": "router",
+     "script": "scripts/pick/decide_held.py",
+     "inputs": {
+      "route": {
+       "$ref": "check.route"
+      }
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    },
+    "missed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "open"
+    ],
+    [
+     "open",
+     "plan_look"
+    ],
+    [
+     "plan_look",
+     "look"
+    ],
+    [
+     "look",
+     "refine"
+    ],
+    [
+     "refine",
+     "plan"
+    ],
+    [
+     "plan",
+     "align"
+    ],
+    [
+     "align",
+     "descend"
+    ],
+    [
+     "descend",
+     "close"
+    ],
+    [
+     "close",
+     "lift"
+    ],
+    [
+     "lift",
+     "check"
+    ],
+    [
+     "check",
+     "decide"
+    ],
+    [
+     "grasped",
+     "END"
+    ],
+    [
+     "missed",
+     "END"
+    ]
+   ],
+   "conditional_edges": {
+    "decide": {
+     "router_field": null,
+     "mapping": {
+      "grasped": "grasped",
+      "missed": "missed"
+     }
+    }
+   },
+   "outputs": {
+    "close_yaw": {
+     "$ref": "lift.close_yaw"
+    },
+    "grasp_height_m": {
+     "$ref": "plan.grasp_height_m"
+    },
+    "bread_height_m": {
+     "$ref": "plan.bread_height_m"
+    },
+    "hang_m": {
+     "$ref": "check.hang_m"
+    },
+    "grip_fraction": {
+     "$ref": "close.fraction"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped",
+     "missed"
+    ]
+   },
+   "on_error": "grasp_failed"
+  },
+  "place": {
+   "skill": "transport-into-basket",
+   "inputs": {
+    "arm_id": "int",
+    "n_remaining": "int",
+    "place_x": "float",
+    "place_y": "float",
+    "basket_yaw": "float",
+    "basket_rim": "float",
+    "basket_contents": "float",
+    "close_yaw": "float",
+    "hang_m": "float",
+    "grip_fraction": "float",
+    "grasp_height_m": "float",
+    "bread_height_m": "float"
+   },
+   "nodes": {
+    "plan": {
+     "type": "script",
+     "script": "scripts/place/plan_place.py",
+     "inputs": {
+      "place_x": {
+       "$ref": "in.place_x"
+      },
+      "place_y": {
+       "$ref": "in.place_y"
+      },
+      "basket_yaw": {
+       "$ref": "in.basket_yaw"
+      },
+      "basket_rim": {
+       "$ref": "in.basket_rim"
+      },
+      "basket_contents": {
+       "$ref": "in.basket_contents"
+      },
+      "close_yaw": {
+       "$ref": "in.close_yaw"
+      },
+      "grasp_height_m": {
+       "$ref": "in.grasp_height_m"
+      },
+      "bread_height_m": {
+       "$ref": "in.bread_height_m"
+      },
+      "hang_m": {
+       "$ref": "in.hang_m"
+      }
+     }
+    },
+    "clear": {
+     "type": "script",
+     "script": "scripts/place/clear_other_arm.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "place_x": {
+       "$ref": "in.place_x"
+      },
+      "place_y": {
+       "$ref": "in.place_y"
+      }
+     }
+    },
+    "above": {
+     "type": "script",
+     "script": "scripts/pick/move_tcp.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "tcp": {
+       "$ref": "plan.above_tcp"
+      },
+      "close_yaw": {
+       "$ref": "plan.place_yaw"
+      }
+     }
+    },
+    "lower": {
+     "type": "script",
+     "script": "scripts/pick/move_tcp.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "tcp": {
+       "$ref": "plan.release_tcp"
+      },
+      "close_yaw": {
+       "$ref": "above.close_yaw"
+      },
+      "allow_flip": false,
+      "attempts": 3
+     }
+    },
+    "release": {
+     "type": "script",
+     "script": "scripts/place/release.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "grip_fraction": {
+       "$ref": "in.grip_fraction"
+      }
+     }
+    },
+    "retreat": {
+     "type": "script",
+     "script": "scripts/pick/move_tcp.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "tcp": {
+       "$ref": "plan.retreat_tcp"
+      },
+      "close_yaw": {
+       "$ref": "lower.close_yaw"
+      },
+      "allow_flip": false,
+      "attempts": 3
+     }
+    },
+    "home": {
+     "type": "script",
+     "script": "scripts/place/go_home.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "breads_left_before": {
+       "$ref": "in.n_remaining"
+      }
+     }
+    },
+    "placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan"
+    ],
+    [
+     "plan",
+     "clear"
+    ],
+    [
+     "clear",
+     "above"
+    ],
+    [
+     "above",
+     "lower"
+    ],
+    [
+     "lower",
+     "release"
+    ],
+    [
+     "release",
+     "retreat"
+    ],
+    [
+     "retreat",
+     "home"
+    ],
+    [
+     "home",
+     "placed"
+    ],
+    [
+     "placed",
+     "END"
+    ]
+   ],
+   "outputs": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "blocked"
+  },
+  "finish": {
+   "skill": "finish-open-hands",
+   "inputs": {},
+   "nodes": {
+    "finish": {
+     "type": "script",
+     "script": "scripts/finish/finish.py",
+     "inputs": {}
+    },
+    "finished": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "finish"
+    ],
+    [
+     "finish",
+     "finished"
+    ],
+    [
+     "finished",
+     "END"
+    ]
+   ],
+   "outputs": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "finished"
+    ]
+   },
+   "on_error": "failed"
+  }
+ }
+}

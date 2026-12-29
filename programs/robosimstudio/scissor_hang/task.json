@@ -1,0 +1,68 @@
+{
+  "environment": {
+    "adapter": "arise.backends.rss.backend:RssBackend",
+    "benchmark": "RoboSimStudio",
+    "cameras": [
+      "zed_left",
+      "left_wrist",
+      "right_wrist"
+    ],
+    "control_freq": 20,
+    "devices": [
+      2
+    ],
+    "env_name": "ScissorHang_NominalDR",
+    "reference": "sims/rss_tasks/scissor_hang/randomization.md",
+    "rss": {
+      "root": "sims/rss_tasks",
+      "task": "scissor_hang/nominal_dr"
+    },
+    "slots_per_gpu": 16,
+    "source": "CPU scissor-hang RSS twin, realistic per-episode scene/image variation and camera jitter"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "speed": {
+      "optimize_throughput": true,
+      "time_limit_s": 150
+    },
+    "splits": {
+      "development": {
+        "horizon": 3000,
+        "num_trials": 200,
+        "seed_start": 5100000
+      },
+      "final": {
+        "horizon": 3000,
+        "num_trials": 500,
+        "seed_start": 5200000
+      }
+    }
+  },
+  "goal": "End with the scissors hanging on the white J hook on the board: one handle loop threaded on the hook, the scissors touching only the hook, both hands clear and the scissors at rest for 0.5 s (ten consecutive 20 Hz steps), satisfying the task's native success predicate. Two i2rt YAM arms stand on the YAM cell's table; the scissors lie on the mat in front of the board. Every episode draws a new scene from the realistic randomization (scissors, hook and board shape, size and pose; table, backdrop, lighting and colours; camera pose and image effects); randomization.md in the workspace describes the ranges. One graph must solve all of them. The target is a success rate above 98% on the full 200-seed development split, and then above 98% on the 500-seed final split.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "zed_left",
+      "left_wrist",
+      "right_wrist"
+    ],
+    "camera_width": 512,
+    "camera_height": 512,
+    "skill_registries": []
+  },
+  "id": "scissor_hang",
+  "language_description": "Hang the scissors on the hook.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "Read-only scissor body and fixture poses and native goal measurements; evaluator/debugging only under vision profile."
+  },
+  "schema_version": "agent2policy-task/2"
+}

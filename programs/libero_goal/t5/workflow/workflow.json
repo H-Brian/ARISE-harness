@@ -1,0 +1,1053 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "push_plate_to_stove_front",
+  "description": "Vision-only: perceive plate/cheese/stove by depth height, push the cheese box off the goal, pinch the plate rim and carry it to the stove front, verify from the wrist camera, correct once."
+ },
+ "nodes": {
+  "perceive_scene": {
+   "type": "subgraph",
+   "ref": "perceive_scene"
+  },
+  "clear_goal": {
+   "type": "subgraph",
+   "ref": "clear_goal"
+  },
+  "move_plate": {
+   "type": "subgraph",
+   "ref": "move_plate"
+  },
+  "verify": {
+   "type": "subgraph",
+   "ref": "verify"
+  },
+  "correct_plate": {
+   "type": "subgraph",
+   "ref": "correct_plate"
+  },
+  "reverify": {
+   "type": "subgraph",
+   "ref": "reverify"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure",
+   "recovery": [
+    {
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "settle_steps": 2
+     }
+    }
+   ]
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive_scene"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive_scene": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "clear_goal",
+    "not_found": "abort"
+   }
+  },
+  "clear_goal": {
+   "router_field": "exit",
+   "mapping": {
+    "cleared": "move_plate",
+    "already_clear": "move_plate",
+    "failed": "abort"
+   }
+  },
+  "move_plate": {
+   "router_field": "exit",
+   "mapping": {
+    "moved": "verify",
+    "failed": "abort"
+   }
+  },
+  "verify": {
+   "router_field": "exit",
+   "mapping": {
+    "ok": "done",
+    "correct": "correct_plate",
+    "failed": "abort"
+   }
+  },
+  "correct_plate": {
+   "router_field": "exit",
+   "mapping": {
+    "moved": "reverify",
+    "failed": "abort"
+   }
+  },
+  "reverify": {
+   "router_field": "exit",
+   "mapping": {
+    "ok": "done",
+    "correct": "done",
+    "failed": "abort"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive_scene": {
+   "skill": "generic",
+   "inputs": {},
+   "outputs": {
+    "arms": {
+     "$ref": "observe.arms"
+    },
+    "plate_center": {
+     "$ref": "perceive.plate_center"
+    },
+    "target_xy": {
+     "$ref": "perceive.target_xy"
+    },
+    "table_z": {
+     "$ref": "perceive.table_z"
+    },
+    "cheese_found": {
+     "$ref": "perceive.cheese_found"
+    },
+    "cheese_extent": {
+     "$ref": "perceive.cheese_extent"
+    },
+    "bowl_found": {
+     "$ref": "perceive.bowl_found"
+    },
+    "bowl_center": {
+     "$ref": "perceive.bowl_center"
+    }
+   },
+   "nodes": {
+    "close": {
+     "type": "tool",
+     "inputs": {
+      "settle_steps": 6
+     },
+     "tool": "robot.close_gripper"
+    },
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "perceive": {
+     "type": "script",
+     "inputs": {
+      "cameras": {
+       "$ref": "observe.cameras"
+      },
+      "camera_name": "agentview",
+      "target_offset_x": 0.11,
+      "target_offset_y": 0.0
+     },
+     "script": "scripts/perceive_scene.py"
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "perceive"
+    ],
+    [
+     "perceive",
+     "close"
+    ],
+    [
+     "close",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "clear_goal": {
+   "skill": "generic",
+   "inputs": {
+    "arms": "ArmState",
+    "cheese_found": "bool",
+    "cheese_extent": "BoundingBox2D",
+    "target_xy": "Vec3",
+    "table_z": "float",
+    "plate_center": "Vec3",
+    "bowl_found": "bool",
+    "bowl_center": "Vec3"
+   },
+   "outputs": {},
+   "nodes": {
+    "plan": {
+     "type": "script",
+     "inputs": {
+      "arms": {
+       "$ref": "in.arms"
+      },
+      "cheese_found": {
+       "$ref": "in.cheese_found"
+      },
+      "cheese_extent": {
+       "$ref": "in.cheese_extent"
+      },
+      "target_xy": {
+       "$ref": "in.target_xy"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "plate_center": {
+       "$ref": "in.plate_center"
+      },
+      "bowl_found": {
+       "$ref": "in.bowl_found"
+      },
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "yaw_deg": 45,
+      "down_raise_m": 0.008
+     },
+     "script": "scripts/plan_cheese_push.py"
+    },
+    "hover": {
+     "type": "tool",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.hover_pose"
+      },
+      "tolerance": 0.02
+     },
+     "tool": "robot.go_to_pose"
+    },
+    "down": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.down_pose"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "push": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.push_pose"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "cleared": {
+     "type": "noop"
+    },
+    "already_clear": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan"
+    ],
+    [
+     "hover",
+     "down"
+    ],
+    [
+     "down",
+     "push"
+    ],
+    [
+     "push",
+     "cleared"
+    ],
+    [
+     "cleared",
+     "END"
+    ],
+    [
+     "already_clear",
+     "END"
+    ]
+   ],
+   "conditional_edges": {
+    "plan": {
+     "router_field": "route",
+     "mapping": {
+      "push": "hover",
+      "skip": "already_clear"
+     }
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "cleared",
+     "already_clear"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "move_plate": {
+   "skill": "generic",
+   "inputs": {
+    "arms": "ArmState",
+    "plate_center": "Vec3",
+    "target_xy": "Vec3",
+    "table_z": "float",
+    "bowl_found": "bool",
+    "bowl_center": "Vec3"
+   },
+   "outputs": {},
+   "nodes": {
+    "plan": {
+     "type": "script",
+     "inputs": {
+      "home_rotation": {
+       "$ref": "in.arms.0.ee_pose.rotation"
+      },
+      "plate_center": {
+       "$ref": "in.plate_center"
+      },
+      "target_xy": {
+       "$ref": "in.target_xy"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "b_substeps": 8,
+      "mode": "yaw45",
+      "bowl_found": {
+       "$ref": "in.bowl_found"
+      },
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "tip_above_floor_m": -0.0015,
+      "b_tip_above_floor_m": 0.0,
+      "yaw_deg": 45,
+      "down_tip_above_floor_m": 0.01
+     },
+     "script": "scripts/plan_drag.py"
+    },
+    "close": {
+     "type": "tool",
+     "inputs": {
+      "settle_steps": 2
+     },
+     "tool": "robot.close_gripper"
+    },
+    "a_hover": {
+     "type": "tool",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.a_hover"
+      },
+      "tolerance": 0.02
+     },
+     "tool": "robot.go_to_pose"
+    },
+    "a_down": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.a_down"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "a_drag": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.a_drag"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_up": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_up"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step0": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.0"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step1": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.1"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step2": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.2"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step3": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.3"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step4": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.4"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step5": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.5"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step6": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.6"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "b_step7": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_steps.7"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "moved": {
+     "type": "noop"
+    },
+    "a_press": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.a_press"
+      },
+      "mode": "joint",
+      "accept_m": 0.015,
+      "max_steps": 8
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "recenter": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.b_down"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan"
+    ],
+    [
+     "plan",
+     "close"
+    ],
+    [
+     "close",
+     "a_hover"
+    ],
+    [
+     "a_hover",
+     "a_down"
+    ],
+    [
+     "a_down",
+     "a_press"
+    ],
+    [
+     "a_press",
+     "a_drag"
+    ],
+    [
+     "a_drag",
+     "recenter"
+    ],
+    [
+     "recenter",
+     "b_step0"
+    ],
+    [
+     "b_step0",
+     "b_step1"
+    ],
+    [
+     "b_step1",
+     "b_step2"
+    ],
+    [
+     "b_step2",
+     "b_step3"
+    ],
+    [
+     "b_step3",
+     "b_step4"
+    ],
+    [
+     "b_step4",
+     "b_step5"
+    ],
+    [
+     "b_step5",
+     "b_step6"
+    ],
+    [
+     "b_step6",
+     "b_step7"
+    ],
+    [
+     "b_step7",
+     "b_up"
+    ],
+    [
+     "b_up",
+     "moved"
+    ],
+    [
+     "moved",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "moved"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "verify": {
+   "skill": "generic",
+   "inputs": {
+    "target_xy": "Vec3",
+    "table_z": "float"
+   },
+   "outputs": {
+    "plate_center": {
+     "$ref": "measure.plate_center"
+    },
+    "error_xy": {
+     "$ref": "measure.error_xy"
+    }
+   },
+   "nodes": {
+    "observe0": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "plan_view": {
+     "type": "script",
+     "inputs": {
+      "cameras": {
+       "$ref": "observe0.cameras"
+      },
+      "arms": {
+       "$ref": "observe0.arms"
+      },
+      "target_xy": {
+       "$ref": "in.target_xy"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      }
+     },
+     "script": "scripts/plan_view.py"
+    },
+    "view": {
+     "type": "tool",
+     "inputs": {
+      "pose": {
+       "$ref": "plan_view.view_pose"
+      },
+      "tolerance": 0.02
+     },
+     "tool": "robot.go_to_pose"
+    },
+    "settle": {
+     "type": "tool",
+     "inputs": {
+      "steps": 2
+     },
+     "tool": "robot.wait_steps"
+    },
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "measure": {
+     "type": "script",
+     "inputs": {
+      "cameras": {
+       "$ref": "observe.cameras"
+      },
+      "arms": {
+       "$ref": "observe.arms"
+      },
+      "target_xy": {
+       "$ref": "in.target_xy"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "tol_x_m": 0.025,
+      "tol_y_m": 0.025
+     },
+     "script": "scripts/measure_plate.py"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe0"
+    ],
+    [
+     "observe0",
+     "plan_view"
+    ],
+    [
+     "plan_view",
+     "view"
+    ],
+    [
+     "view",
+     "settle"
+    ],
+    [
+     "settle",
+     "observe"
+    ],
+    [
+     "observe",
+     "measure"
+    ],
+    [
+     "measure",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": "route",
+    "success_values": [
+     "ok",
+     "correct"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "correct_plate": {
+   "skill": "generic",
+   "inputs": {
+    "arms": "ArmState",
+    "plate_center": "Vec3",
+    "target_xy": "Vec3",
+    "table_z": "float"
+   },
+   "outputs": {},
+   "nodes": {
+    "plan": {
+     "type": "script",
+     "inputs": {
+      "home_rotation": {
+       "$ref": "in.arms.0.ee_pose.rotation"
+      },
+      "plate_center": {
+       "$ref": "in.plate_center"
+      },
+      "target_xy": {
+       "$ref": "in.target_xy"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "substeps": 4,
+      "lag_m": 0.041
+     },
+     "script": "scripts/plan_nudge.py"
+    },
+    "close": {
+     "type": "tool",
+     "inputs": {
+      "settle_steps": 2
+     },
+     "tool": "robot.close_gripper"
+    },
+    "hover": {
+     "type": "tool",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.hover"
+      },
+      "tolerance": 0.02
+     },
+     "tool": "robot.go_to_pose"
+    },
+    "down": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.down"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "up": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.up"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "spread": {
+     "type": "tool",
+     "inputs": {
+      "fraction": 0.5,
+      "settle_steps": 4
+     },
+     "tool": "robot.set_grip"
+    },
+    "step0": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.steps.0"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "step1": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.steps.1"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "step2": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.steps.2"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "step3": {
+     "type": "script",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.steps.3"
+      },
+      "mode": "line",
+      "accept_m": 0.015,
+      "max_steps": 40
+     },
+     "script": "scripts/tolerant_move.py"
+    },
+    "moved": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan"
+    ],
+    [
+     "plan",
+     "close"
+    ],
+    [
+     "close",
+     "hover"
+    ],
+    [
+     "hover",
+     "down"
+    ],
+    [
+     "down",
+     "spread"
+    ],
+    [
+     "spread",
+     "step0"
+    ],
+    [
+     "step0",
+     "step1"
+    ],
+    [
+     "step1",
+     "step2"
+    ],
+    [
+     "step2",
+     "step3"
+    ],
+    [
+     "step3",
+     "up"
+    ],
+    [
+     "up",
+     "moved"
+    ],
+    [
+     "moved",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "moved"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "reverify": {
+   "skill": "generic",
+   "inputs": {
+    "target_xy": "Vec3",
+    "table_z": "float"
+   },
+   "outputs": {
+    "plate_center": {
+     "$ref": "measure.plate_center"
+    },
+    "error_xy": {
+     "$ref": "measure.error_xy"
+    }
+   },
+   "nodes": {
+    "observe0": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "plan_view": {
+     "type": "script",
+     "inputs": {
+      "cameras": {
+       "$ref": "observe0.cameras"
+      },
+      "arms": {
+       "$ref": "observe0.arms"
+      },
+      "target_xy": {
+       "$ref": "in.target_xy"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      }
+     },
+     "script": "scripts/plan_view.py"
+    },
+    "view": {
+     "type": "tool",
+     "inputs": {
+      "pose": {
+       "$ref": "plan_view.view_pose"
+      },
+      "tolerance": 0.02
+     },
+     "tool": "robot.go_to_pose"
+    },
+    "settle": {
+     "type": "tool",
+     "inputs": {
+      "steps": 2
+     },
+     "tool": "robot.wait_steps"
+    },
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "measure": {
+     "type": "script",
+     "inputs": {
+      "cameras": {
+       "$ref": "observe.cameras"
+      },
+      "arms": {
+       "$ref": "observe.arms"
+      },
+      "target_xy": {
+       "$ref": "in.target_xy"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "tol_x_m": 0.025,
+      "tol_y_m": 0.025
+     },
+     "script": "scripts/measure_plate.py"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe0"
+    ],
+    [
+     "observe0",
+     "plan_view"
+    ],
+    [
+     "plan_view",
+     "view"
+    ],
+    [
+     "view",
+     "settle"
+    ],
+    [
+     "settle",
+     "observe"
+    ],
+    [
+     "observe",
+     "measure"
+    ],
+    [
+     "measure",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": "route",
+    "success_values": [
+     "ok",
+     "correct"
+    ]
+   },
+   "on_error": "failed"
+  }
+ }
+}

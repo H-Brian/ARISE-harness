@@ -1,0 +1,72 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "env_name": "place_mouse_pad",
+    "objects": [
+      "mouse (047_mouse, one of 3 models)",
+      "mouse pad (thin static box, 7 x 13 cm, long side along world y, one of 8 colours)"
+    ],
+    "randomized": [
+      "mouse model, position and rotation about the vertical",
+      "pad position and colour"
+    ],
+    "reset_text": "The mouse starts at x in [-0.25, -0.05] or [0.05, 0.25], y in [-0.2, 0.0], with a random rotation about the vertical; the pad lies on the same side (x in [0.05, 0.25] on the mouse's side, y in [-0.2, 0.0]), at least 10 cm from the mouse, axis-aligned, in a random colour. Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/place_mouse_pad_gapdev.json",
+      "final": "{bench_root}/splits/place_mouse_pad_gapfinal.json"
+    },
+    "success_text": "The mouse's origin must be within 1.5 cm in x and 1.2 cm in y of the pad's centre, and the mouse must be upright and turned about the vertical to within about 25 degrees of one of two headings 180 degrees apart (RoboTwin's check accepts |q_z q_w| or |q_x q_y| of the mouse quaternion within 0.015 of 0.49 -- the headings in which the mouse lies along the pad, as RoboTwin's expert places it); both grippers open.",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 400,
+        "num_trials": 200,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 400,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "End with the mouse resting on the pad, centred on it and turned to the pad's orientation, with both grippers open, so that the task's native success check holds when the graph finishes, within 400 recorded frames.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_place_mouse_pad",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's place_mouse_pad task: pick up the computer mouse and place it on the coloured mouse pad, aligned with it.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (mouse, target = the pad) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

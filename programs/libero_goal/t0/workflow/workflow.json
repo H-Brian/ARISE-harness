@@ -1,0 +1,290 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "open_middle_drawer",
+    "description": "Open the middle drawer of the cabinet."
+  },
+  "nodes": {
+    "locate_cabinet": {
+      "type": "subgraph",
+      "ref": "locate_cabinet"
+    },
+    "grasp_handle": {
+      "type": "subgraph",
+      "ref": "grasp_handle"
+    },
+    "pull_drawer": {
+      "type": "subgraph",
+      "ref": "pull_drawer"
+    },
+    "done": {
+      "type": "end",
+      "status": "success"
+    },
+    "fail": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "locate_cabinet"
+    ]
+  ],
+  "conditional_edges": {
+    "locate_cabinet": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_handle",
+        "failed": "fail",
+        "not_found": "fail"
+      }
+    },
+    "grasp_handle": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "pull_drawer",
+        "failed": "fail"
+      }
+    },
+    "pull_drawer": {
+      "router_field": "exit",
+      "mapping": {
+        "pulled": "done",
+        "failed": "fail"
+      }
+    }
+  },
+  "subgraphs": {
+    "locate_cabinet": {
+      "skill": "locating-fixture-faces",
+      "inputs": {},
+      "outputs": {
+        "handle": {
+          "$ref": "handle.handle"
+        },
+        "face_normal": {
+          "$ref": "handle.face_normal"
+        }
+      },
+      "nodes": {
+        "face": {
+          "type": "script",
+          "inputs": {
+            "camera_name": "agentview",
+            "work_volume": [
+              [
+                0.45,
+                0.95
+              ],
+              [
+                -0.45,
+                -0.02
+              ],
+              [
+                0.01,
+                0.35
+              ]
+            ],
+            "facing": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "max_dev_deg": 10.0
+          },
+          "script": "scripts/locate_fixture_face.py"
+        },
+        "handle": {
+          "type": "script",
+          "inputs": {
+            "face_center": {
+              "$ref": "face.face_center"
+            },
+            "face_normal": {
+              "$ref": "face.face_normal"
+            },
+            "face_bottom_z": {
+              "$ref": "face.face_bottom_z"
+            },
+            "face_top_z": {
+              "$ref": "face.face_top_z"
+            },
+            "facing": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "work_volume": [
+              [
+                0.45,
+                0.95
+              ],
+              [
+                -0.45,
+                -0.02
+              ],
+              [
+                0.01,
+                0.35
+              ]
+            ]
+          },
+          "script": "scripts/locate_handle.py"
+        },
+        "found": {
+          "type": "noop"
+        },
+        "not_found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "face"
+        ],
+        [
+          "found",
+          "END"
+        ],
+        [
+          "not_found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "face": {
+          "router_field": "route",
+          "mapping": {
+            "found": "handle",
+            "not_found": "not_found"
+          }
+        },
+        "handle": {
+          "router_field": "route",
+          "mapping": {
+            "found": "found",
+            "not_found": "not_found"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found",
+          "not_found"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "grasp_handle": {
+      "skill": "generic",
+      "inputs": {
+        "handle": "Vec3",
+        "face_normal": "Vec3"
+      },
+      "outputs": {
+        "rotation": {
+          "$ref": "grasp.rotation"
+        }
+      },
+      "nodes": {
+        "grasp": {
+          "type": "script",
+          "inputs": {
+            "handle": {
+              "$ref": "in.handle"
+            },
+            "face_normal": {
+              "$ref": "in.face_normal"
+            },
+            "close": false
+          },
+          "script": "scripts/handle_grasp.py"
+        },
+        "close": {
+          "type": "script",
+          "script": "scripts/close_grip.py"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "grasp"
+        ],
+        [
+          "grasp",
+          "close"
+        ],
+        [
+          "close",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "pull_drawer": {
+      "skill": "generic",
+      "inputs": {
+        "face_normal": "Vec3",
+        "rotation": "Quaternion"
+      },
+      "outputs": {},
+      "nodes": {
+        "pull": {
+          "type": "script",
+          "inputs": {
+            "face_normal": {
+              "$ref": "in.face_normal"
+            },
+            "rotation": {
+              "$ref": "in.rotation"
+            }
+          },
+          "script": "scripts/pull_drawer.py"
+        },
+        "pulled": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "pull"
+        ],
+        [
+          "pull",
+          "pulled"
+        ],
+        [
+          "pulled",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "pulled"
+        ]
+      },
+      "on_error": "failed"
+    }
+  }
+}

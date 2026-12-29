@@ -1,0 +1,408 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "bowl_cabinet_to_plate",
+    "description": "Pick up the black bowl on the wooden cabinet and place it on the plate."
+  },
+  "nodes": {
+    "perceive_scene": {
+      "type": "subgraph",
+      "ref": "perceive_scene"
+    },
+    "grasp_bowl": {
+      "type": "subgraph",
+      "ref": "grasp_bowl"
+    },
+    "place_on_plate": {
+      "type": "subgraph",
+      "ref": "place_on_plate"
+    },
+    "done": {
+      "type": "end",
+      "status": "success"
+    },
+    "abort": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive_scene"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive_scene": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_bowl",
+        "not_found": "abort"
+      }
+    },
+    "grasp_bowl": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "place_on_plate",
+        "failed": "abort"
+      }
+    },
+    "place_on_plate": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "done",
+        "blocked": "abort"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive_scene": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "bowl_center": {
+          "$ref": "bowl_rim.center"
+        },
+        "bowl_radius": {
+          "$ref": "bowl_rim.radius"
+        },
+        "plate_center": {
+          "$ref": "plate_rim.center"
+        },
+        "bowl_obb": {
+          "$ref": "bowl_blob.obb"
+        },
+        "plate_obb": {
+          "$ref": "plate_blob.obb"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "bowl_blob": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "camera_name": "agentview",
+            "roi_center": [
+              0.68,
+              -0.28,
+              0.214
+            ],
+            "roi_radius_m": 0.12,
+            "min_height_m": 0.235,
+            "max_height_m": 0.32,
+            "min_points": 30
+          },
+          "script": "scripts/perceive/perceive_by_height.py"
+        },
+        "bowl_rim": {
+          "type": "script",
+          "inputs": {
+            "cloud": {
+              "$ref": "bowl_blob.cloud"
+            },
+            "obb": {
+              "$ref": "bowl_blob.obb"
+            },
+            "label": "bowl",
+            "ring_band_m": 0.008,
+            "r_min": 0.035,
+            "r_max": 0.065
+          },
+          "script": "scripts/perceive/fit_rim.py"
+        },
+        "plate_blob": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "camera_name": "agentview",
+            "roi_center": [
+              0.72,
+              0.2,
+              -0.01
+            ],
+            "roi_radius_m": 0.11,
+            "min_height_m": 0.004,
+            "max_height_m": 0.04,
+            "min_points": 30
+          },
+          "script": "scripts/perceive/perceive_by_height.py"
+        },
+        "plate_rim": {
+          "type": "script",
+          "inputs": {
+            "cloud": {
+              "$ref": "plate_blob.cloud"
+            },
+            "obb": {
+              "$ref": "plate_blob.obb"
+            },
+            "label": "plate",
+            "ring_band_m": 0.006,
+            "r_min": 0.05,
+            "r_max": 0.085
+          },
+          "script": "scripts/perceive/fit_rim.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "bowl_blob"
+        ],
+        [
+          "bowl_blob",
+          "bowl_rim"
+        ],
+        [
+          "bowl_rim",
+          "plate_blob"
+        ],
+        [
+          "plate_blob",
+          "plate_rim"
+        ],
+        [
+          "plate_rim",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_bowl": {
+      "skill": "generic",
+      "inputs": {
+        "bowl_center": "Vec3",
+        "bowl_radius": "float"
+      },
+      "outputs": {
+        "grasp_pose": {
+          "$ref": "compute_grasp.grasp_pose"
+        },
+        "rim_offset": {
+          "$ref": "compute_grasp.rim_offset"
+        },
+        "grip_above_bottom_m": {
+          "$ref": "compute_grasp.grip_above_bottom_m"
+        }
+      },
+      "nodes": {
+        "compute_grasp": {
+          "type": "script",
+          "inputs": {
+            "bowl_center": {
+              "$ref": "in.bowl_center"
+            },
+            "bowl_radius": {
+              "$ref": "in.bowl_radius"
+            },
+            "side_heading_deg": 0.0,
+            "grasp_depth_m": 0.026,
+            "finger_drop_m": 0.107,
+            "hover_m": 0.07,
+            "jaw_heading_offset_deg": 90.0,
+            "radius_bias_m": -0.006,
+            "side_toward_base": true
+          },
+          "script": "scripts/grasp/compute_rim_grasp.py"
+        },
+        "rotate_align": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.hover_pose"
+            }
+          },
+          "tool": "robot.go_to_pose_cartesian"
+        },
+        "descend": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.grasp_pose"
+            }
+          },
+          "tool": "robot.go_to_pose_cartesian"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 15
+          },
+          "tool": "robot.close_gripper"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "compute_grasp"
+        ],
+        [
+          "compute_grasp",
+          "rotate_align"
+        ],
+        [
+          "rotate_align",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_on_plate": {
+      "skill": "generic",
+      "inputs": {
+        "grasp_pose": "Se3Pose",
+        "rim_offset": "Vec3",
+        "grip_above_bottom_m": "float",
+        "plate_center": "Vec3"
+      },
+      "outputs": {},
+      "nodes": {
+        "compute_drop": {
+          "type": "script",
+          "inputs": {
+            "grasp_pose": {
+              "$ref": "in.grasp_pose"
+            },
+            "rim_offset": {
+              "$ref": "in.rim_offset"
+            },
+            "grip_above_bottom_m": {
+              "$ref": "in.grip_above_bottom_m"
+            },
+            "plate_center": {
+              "$ref": "in.plate_center"
+            },
+            "finger_drop_m": 0.107,
+            "lift_m": 0.05,
+            "clearance_m": 0.01,
+            "above_m": 0.05
+          },
+          "script": "scripts/transport/compute_place.py"
+        },
+        "lift": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_drop.lift_pose"
+            }
+          },
+          "tool": "robot.go_to_pose_cartesian"
+        },
+        "move_above": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_drop.above_pose"
+            }
+          },
+          "tool": "robot.go_to_pose_cartesian"
+        },
+        "lower": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_drop.place_pose"
+            }
+          },
+          "tool": "robot.go_to_pose_cartesian"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 10
+          },
+          "tool": "robot.open_gripper"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "compute_drop"
+        ],
+        [
+          "compute_drop",
+          "lift"
+        ],
+        [
+          "lift",
+          "move_above"
+        ],
+        [
+          "move_above",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    }
+  }
+}

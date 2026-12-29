@@ -1,0 +1,2042 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "stack_bowls_vision",
+    "description": "Stack three bowls: perceive rims by height above the table, nest one loose bowl at a time into the stack by a rim grasp, verify by looking, repeat until one stack remains, return both arms home."
+  },
+  "nodes": {
+    "stack_1": {
+      "type": "subgraph",
+      "ref": "stack_1"
+    },
+    "stack_2": {
+      "type": "subgraph",
+      "ref": "stack_2"
+    },
+    "stack_3": {
+      "type": "subgraph",
+      "ref": "stack_3"
+    },
+    "stack_4": {
+      "type": "subgraph",
+      "ref": "stack_4"
+    },
+    "return_home": {
+      "type": "subgraph",
+      "ref": "return_home"
+    },
+    "success": {
+      "type": "end",
+      "status": "success"
+    },
+    "failure": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "stack_1"
+    ]
+  ],
+  "conditional_edges": {
+    "stack_1": {
+      "router_field": "exit",
+      "mapping": {
+        "more": "stack_2",
+        "failed": "stack_2",
+        "complete": "return_home"
+      }
+    },
+    "stack_2": {
+      "router_field": "exit",
+      "mapping": {
+        "more": "stack_3",
+        "failed": "stack_3",
+        "complete": "return_home"
+      }
+    },
+    "stack_3": {
+      "router_field": "exit",
+      "mapping": {
+        "more": "stack_4",
+        "failed": "stack_4",
+        "complete": "return_home"
+      }
+    },
+    "stack_4": {
+      "router_field": "exit",
+      "mapping": {
+        "more": "return_home",
+        "failed": "return_home",
+        "complete": "return_home"
+      }
+    },
+    "return_home": {
+      "router_field": "exit",
+      "mapping": {
+        "home_done": "success",
+        "failed": "failure"
+      }
+    }
+  },
+  "subgraphs": {
+    "stack_1": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "n_bowls": {
+          "$ref": "verify.n_bowls"
+        }
+      },
+      "nodes": {
+        "clear_view": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": "both"
+          },
+          "tool": "robot.go_home"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "attempt": 1,
+            "allow_relay": true
+          },
+          "script": "scripts/stack_1/plan_move.py"
+        },
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_1/reach_pose.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.lift"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "script": "scripts/stack_1/check_grasp.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.carry"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_1/carry_move.py"
+        },
+        "look_held": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.place"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_1/reach_pose.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "leg_route": {
+          "type": "script",
+          "inputs": {
+            "route": {
+              "$ref": "plan.route"
+            }
+          },
+          "script": "scripts/stack_1/route_of.py"
+        },
+        "observe_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan_b": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe_b"
+            },
+            "attempt": 1,
+            "allow_relay": false
+          },
+          "script": "scripts/stack_1/plan_move.py"
+        },
+        "open_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_1/reach_pose.py"
+        },
+        "close_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.lift"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp_b": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "script": "scripts/stack_1/check_grasp.py"
+        },
+        "carry_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.carry"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_1/carry_move.py"
+        },
+        "look_held_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.place"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_1/reach_pose.py"
+        },
+        "release_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "look_after": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "verify": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "look_after"
+            }
+          },
+          "script": "scripts/stack_1/verify_stack.py"
+        }
+      },
+      "edges": [
+        [
+          "observe",
+          "plan"
+        ],
+        [
+          "plan",
+          "open"
+        ],
+        [
+          "open",
+          "to_pregrasp"
+        ],
+        [
+          "to_pregrasp",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "check_grasp"
+        ],
+        [
+          "check_grasp",
+          "carry"
+        ],
+        [
+          "carry",
+          "look_held"
+        ],
+        [
+          "look_held",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "home"
+        ],
+        [
+          "observe_b",
+          "plan_b"
+        ],
+        [
+          "plan_b",
+          "open_b"
+        ],
+        [
+          "open_b",
+          "to_pregrasp_b"
+        ],
+        [
+          "to_pregrasp_b",
+          "descend_b"
+        ],
+        [
+          "descend_b",
+          "close_b"
+        ],
+        [
+          "close_b",
+          "lift_b"
+        ],
+        [
+          "lift_b",
+          "check_grasp_b"
+        ],
+        [
+          "check_grasp_b",
+          "carry_b"
+        ],
+        [
+          "carry_b",
+          "look_held_b"
+        ],
+        [
+          "look_held_b",
+          "lower_b"
+        ],
+        [
+          "lower_b",
+          "release_b"
+        ],
+        [
+          "release_b",
+          "retreat_b"
+        ],
+        [
+          "retreat_b",
+          "home_b"
+        ],
+        [
+          "START",
+          "clear_view"
+        ],
+        [
+          "clear_view",
+          "observe"
+        ],
+        [
+          "home",
+          "leg_route"
+        ],
+        [
+          "home_b",
+          "look_after"
+        ],
+        [
+          "look_after",
+          "verify"
+        ],
+        [
+          "verify",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "leg_route": {
+          "router_field": "route",
+          "mapping": {
+            "relay": "observe_b",
+            "move": "look_after"
+          }
+        }
+      },
+      "exit": {
+        "router_field": "route",
+        "success_values": [
+          "more",
+          "complete"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "stack_2": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "n_bowls": {
+          "$ref": "verify.n_bowls"
+        }
+      },
+      "nodes": {
+        "clear_view": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": "both"
+          },
+          "tool": "robot.go_home"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "attempt": 2,
+            "allow_relay": true
+          },
+          "script": "scripts/stack_2/plan_move.py"
+        },
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_2/reach_pose.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.lift"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "script": "scripts/stack_2/check_grasp.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.carry"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_2/carry_move.py"
+        },
+        "look_held": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.place"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_2/reach_pose.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "leg_route": {
+          "type": "script",
+          "inputs": {
+            "route": {
+              "$ref": "plan.route"
+            }
+          },
+          "script": "scripts/stack_2/route_of.py"
+        },
+        "observe_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan_b": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe_b"
+            },
+            "attempt": 2,
+            "allow_relay": false
+          },
+          "script": "scripts/stack_2/plan_move.py"
+        },
+        "open_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_2/reach_pose.py"
+        },
+        "close_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.lift"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp_b": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "script": "scripts/stack_2/check_grasp.py"
+        },
+        "carry_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.carry"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_2/carry_move.py"
+        },
+        "look_held_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.place"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_2/reach_pose.py"
+        },
+        "release_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "look_after": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "verify": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "look_after"
+            }
+          },
+          "script": "scripts/stack_2/verify_stack.py"
+        }
+      },
+      "edges": [
+        [
+          "observe",
+          "plan"
+        ],
+        [
+          "plan",
+          "open"
+        ],
+        [
+          "open",
+          "to_pregrasp"
+        ],
+        [
+          "to_pregrasp",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "check_grasp"
+        ],
+        [
+          "check_grasp",
+          "carry"
+        ],
+        [
+          "carry",
+          "look_held"
+        ],
+        [
+          "look_held",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "home"
+        ],
+        [
+          "observe_b",
+          "plan_b"
+        ],
+        [
+          "plan_b",
+          "open_b"
+        ],
+        [
+          "open_b",
+          "to_pregrasp_b"
+        ],
+        [
+          "to_pregrasp_b",
+          "descend_b"
+        ],
+        [
+          "descend_b",
+          "close_b"
+        ],
+        [
+          "close_b",
+          "lift_b"
+        ],
+        [
+          "lift_b",
+          "check_grasp_b"
+        ],
+        [
+          "check_grasp_b",
+          "carry_b"
+        ],
+        [
+          "carry_b",
+          "look_held_b"
+        ],
+        [
+          "look_held_b",
+          "lower_b"
+        ],
+        [
+          "lower_b",
+          "release_b"
+        ],
+        [
+          "release_b",
+          "retreat_b"
+        ],
+        [
+          "retreat_b",
+          "home_b"
+        ],
+        [
+          "START",
+          "clear_view"
+        ],
+        [
+          "clear_view",
+          "observe"
+        ],
+        [
+          "home",
+          "leg_route"
+        ],
+        [
+          "home_b",
+          "look_after"
+        ],
+        [
+          "look_after",
+          "verify"
+        ],
+        [
+          "verify",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "leg_route": {
+          "router_field": "route",
+          "mapping": {
+            "relay": "observe_b",
+            "move": "look_after"
+          }
+        }
+      },
+      "exit": {
+        "router_field": "route",
+        "success_values": [
+          "more",
+          "complete"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "stack_3": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "n_bowls": {
+          "$ref": "verify.n_bowls"
+        }
+      },
+      "nodes": {
+        "clear_view": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": "both"
+          },
+          "tool": "robot.go_home"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "attempt": 3,
+            "allow_relay": true
+          },
+          "script": "scripts/stack_3/plan_move.py"
+        },
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_3/reach_pose.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.lift"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "script": "scripts/stack_3/check_grasp.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.carry"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_3/carry_move.py"
+        },
+        "look_held": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.place"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_3/reach_pose.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "leg_route": {
+          "type": "script",
+          "inputs": {
+            "route": {
+              "$ref": "plan.route"
+            }
+          },
+          "script": "scripts/stack_3/route_of.py"
+        },
+        "observe_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan_b": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe_b"
+            },
+            "attempt": 3,
+            "allow_relay": false
+          },
+          "script": "scripts/stack_3/plan_move.py"
+        },
+        "open_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_3/reach_pose.py"
+        },
+        "close_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.lift"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp_b": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "script": "scripts/stack_3/check_grasp.py"
+        },
+        "carry_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.carry"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_3/carry_move.py"
+        },
+        "look_held_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.place"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_3/reach_pose.py"
+        },
+        "release_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "look_after": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "verify": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "look_after"
+            }
+          },
+          "script": "scripts/stack_3/verify_stack.py"
+        }
+      },
+      "edges": [
+        [
+          "observe",
+          "plan"
+        ],
+        [
+          "plan",
+          "open"
+        ],
+        [
+          "open",
+          "to_pregrasp"
+        ],
+        [
+          "to_pregrasp",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "check_grasp"
+        ],
+        [
+          "check_grasp",
+          "carry"
+        ],
+        [
+          "carry",
+          "look_held"
+        ],
+        [
+          "look_held",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "home"
+        ],
+        [
+          "observe_b",
+          "plan_b"
+        ],
+        [
+          "plan_b",
+          "open_b"
+        ],
+        [
+          "open_b",
+          "to_pregrasp_b"
+        ],
+        [
+          "to_pregrasp_b",
+          "descend_b"
+        ],
+        [
+          "descend_b",
+          "close_b"
+        ],
+        [
+          "close_b",
+          "lift_b"
+        ],
+        [
+          "lift_b",
+          "check_grasp_b"
+        ],
+        [
+          "check_grasp_b",
+          "carry_b"
+        ],
+        [
+          "carry_b",
+          "look_held_b"
+        ],
+        [
+          "look_held_b",
+          "lower_b"
+        ],
+        [
+          "lower_b",
+          "release_b"
+        ],
+        [
+          "release_b",
+          "retreat_b"
+        ],
+        [
+          "retreat_b",
+          "home_b"
+        ],
+        [
+          "START",
+          "clear_view"
+        ],
+        [
+          "clear_view",
+          "observe"
+        ],
+        [
+          "home",
+          "leg_route"
+        ],
+        [
+          "home_b",
+          "look_after"
+        ],
+        [
+          "look_after",
+          "verify"
+        ],
+        [
+          "verify",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "leg_route": {
+          "router_field": "route",
+          "mapping": {
+            "relay": "observe_b",
+            "move": "look_after"
+          }
+        }
+      },
+      "exit": {
+        "router_field": "route",
+        "success_values": [
+          "more",
+          "complete"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "stack_4": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "n_bowls": {
+          "$ref": "verify.n_bowls"
+        }
+      },
+      "nodes": {
+        "clear_view": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": "both"
+          },
+          "tool": "robot.go_home"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "attempt": 4,
+            "allow_relay": true
+          },
+          "script": "scripts/stack_4/plan_move.py"
+        },
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_4/reach_pose.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.lift"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "script": "scripts/stack_4/check_grasp.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.carry"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_4/carry_move.py"
+        },
+        "look_held": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.place"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_4/reach_pose.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "leg_route": {
+          "type": "script",
+          "inputs": {
+            "route": {
+              "$ref": "plan.route"
+            }
+          },
+          "script": "scripts/stack_4/route_of.py"
+        },
+        "observe_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan_b": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe_b"
+            },
+            "attempt": 4,
+            "allow_relay": false
+          },
+          "script": "scripts/stack_4/plan_move.py"
+        },
+        "open_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "to_pregrasp_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.pregrasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "descend_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.grasp"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.11
+          },
+          "script": "scripts/stack_4/reach_pose.py"
+        },
+        "close_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.lift"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.12
+          },
+          "tool": "robot.move_linear"
+        },
+        "check_grasp_b": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "script": "scripts/stack_4/check_grasp.py"
+        },
+        "carry_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.carry"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.18
+          },
+          "script": "scripts/stack_4/carry_move.py"
+        },
+        "look_held_b": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "lower_b": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.place"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.09,
+            "tol_m": 0.02
+          },
+          "script": "scripts/stack_4/reach_pose.py"
+        },
+        "release_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat_b": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "plan_b.retreat"
+            },
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            },
+            "speed_mps": 0.15
+          },
+          "tool": "robot.move_linear"
+        },
+        "home_b": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "plan_b.arm_id"
+            }
+          },
+          "tool": "robot.go_home"
+        },
+        "look_after": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "verify": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "look_after"
+            }
+          },
+          "script": "scripts/stack_4/verify_stack.py"
+        }
+      },
+      "edges": [
+        [
+          "observe",
+          "plan"
+        ],
+        [
+          "plan",
+          "open"
+        ],
+        [
+          "open",
+          "to_pregrasp"
+        ],
+        [
+          "to_pregrasp",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "check_grasp"
+        ],
+        [
+          "check_grasp",
+          "carry"
+        ],
+        [
+          "carry",
+          "look_held"
+        ],
+        [
+          "look_held",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "home"
+        ],
+        [
+          "observe_b",
+          "plan_b"
+        ],
+        [
+          "plan_b",
+          "open_b"
+        ],
+        [
+          "open_b",
+          "to_pregrasp_b"
+        ],
+        [
+          "to_pregrasp_b",
+          "descend_b"
+        ],
+        [
+          "descend_b",
+          "close_b"
+        ],
+        [
+          "close_b",
+          "lift_b"
+        ],
+        [
+          "lift_b",
+          "check_grasp_b"
+        ],
+        [
+          "check_grasp_b",
+          "carry_b"
+        ],
+        [
+          "carry_b",
+          "look_held_b"
+        ],
+        [
+          "look_held_b",
+          "lower_b"
+        ],
+        [
+          "lower_b",
+          "release_b"
+        ],
+        [
+          "release_b",
+          "retreat_b"
+        ],
+        [
+          "retreat_b",
+          "home_b"
+        ],
+        [
+          "START",
+          "clear_view"
+        ],
+        [
+          "clear_view",
+          "observe"
+        ],
+        [
+          "home",
+          "leg_route"
+        ],
+        [
+          "home_b",
+          "look_after"
+        ],
+        [
+          "look_after",
+          "verify"
+        ],
+        [
+          "verify",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "leg_route": {
+          "router_field": "route",
+          "mapping": {
+            "relay": "observe_b",
+            "move": "look_after"
+          }
+        }
+      },
+      "exit": {
+        "router_field": "route",
+        "success_values": [
+          "more",
+          "complete"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "return_home": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {},
+      "nodes": {
+        "open_l": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 0
+          },
+          "tool": "robot.open_gripper"
+        },
+        "open_r": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 1
+          },
+          "tool": "robot.open_gripper"
+        },
+        "home": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": "both"
+          },
+          "tool": "robot.go_home"
+        },
+        "settle": {
+          "type": "tool",
+          "inputs": {
+            "frames": 10
+          },
+          "tool": "robot.wait_steps"
+        },
+        "home_done": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "open_l"
+        ],
+        [
+          "open_l",
+          "open_r"
+        ],
+        [
+          "open_r",
+          "home"
+        ],
+        [
+          "home",
+          "settle"
+        ],
+        [
+          "settle",
+          "home_done"
+        ],
+        [
+          "home_done",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "home_done"
+        ]
+      },
+      "on_error": "failed"
+    }
+  }
+}

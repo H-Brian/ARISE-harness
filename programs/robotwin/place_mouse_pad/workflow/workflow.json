@@ -1,0 +1,617 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "place_mouse_pad",
+    "description": "Pick the mouse and place it on the pad, along it (vision-first)."
+  },
+  "nodes": {
+    "perceive_mouse": {
+      "type": "subgraph",
+      "ref": "perceive_mouse"
+    },
+    "perceive_pad": {
+      "type": "subgraph",
+      "ref": "perceive_pad"
+    },
+    "grasp_mouse": {
+      "type": "subgraph",
+      "ref": "grasp_mouse"
+    },
+    "place_on_pad": {
+      "type": "subgraph",
+      "ref": "place_on_pad"
+    },
+    "success": {
+      "type": "end",
+      "status": "success"
+    },
+    "abort": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive_mouse"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive_mouse": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "perceive_pad",
+        "not_found": "abort"
+      }
+    },
+    "perceive_pad": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_mouse",
+        "not_found": "abort"
+      }
+    },
+    "grasp_mouse": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "place_on_pad",
+        "failed": "abort"
+      }
+    },
+    "place_on_pad": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "success",
+        "blocked": "abort"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive_mouse": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "mouse_obb": {
+          "$ref": "look_closer.obb"
+        },
+        "mouse_yaw_deg": {
+          "$ref": "look_closer.yaw_deg"
+        },
+        "mouse_height_m": {
+          "$ref": "look_closer.height_m"
+        },
+        "mouse_length_m": {
+          "$ref": "look_closer.length_m"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "find_mouse": {
+          "type": "script",
+          "inputs": {
+            "frame": {
+              "$ref": "observe.cameras.0"
+            },
+            "camera_name": "head_camera",
+            "plane_point": [
+              0.0,
+              0.0,
+              0.74
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "min_height_m": 0.008,
+            "max_height_m": 0.12,
+            "max_footprint_m": 0.2,
+            "min_points": 80,
+            "roi_center": [
+              0.0,
+              -0.08,
+              0.74
+            ],
+            "roi_radius_m": 0.4
+          },
+          "script": "scripts/perceive_mouse/perceive_by_height.py"
+        },
+        "missing": {
+          "type": "script",
+          "inputs": {
+            "evidence": {
+              "$ref": "find_mouse.evidence"
+            },
+            "what": "mouse"
+          },
+          "script": "scripts/perceive_mouse/report_not_found.py"
+        },
+        "look_closer": {
+          "type": "script",
+          "inputs": {
+            "obb": {
+              "$ref": "find_mouse.obb"
+            },
+            "yaw_deg": {
+              "$ref": "find_mouse.yaw_deg"
+            },
+            "height_m": {
+              "$ref": "find_mouse.height_m"
+            },
+            "length_m": {
+              "$ref": "find_mouse.length_m"
+            },
+            "width_m": {
+              "$ref": "find_mouse.width_m"
+            },
+            "mask": {
+              "$ref": "find_mouse.mask"
+            },
+            "evidence": {
+              "$ref": "find_mouse.evidence"
+            },
+            "table_z": 0.74,
+            "min_aspect": 1.4,
+            "look_height_m": 0.26
+          },
+          "script": "scripts/perceive_mouse/look_closer.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "find_mouse"
+        ],
+        [
+          "look_closer",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ],
+        [
+          "missing",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "find_mouse": {
+          "router_field": "route",
+          "mapping": {
+            "found": "look_closer",
+            "not_found": "missing"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "perceive_pad": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "pad_center": {
+          "$ref": "pad_centre.pad_center"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "find_pad": {
+          "type": "script",
+          "inputs": {
+            "frame": {
+              "$ref": "observe.cameras.0"
+            },
+            "camera_name": "head_camera",
+            "plane_point": [
+              0.0,
+              0.0,
+              0.74
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "min_height_m": 0.0012,
+            "max_height_m": 0.006,
+            "max_footprint_m": 0.2,
+            "min_points": 200,
+            "open_px": 1,
+            "roi_center": [
+              0.0,
+              -0.08,
+              0.74
+            ],
+            "roi_radius_m": 0.4
+          },
+          "script": "scripts/perceive_pad/perceive_by_height.py"
+        },
+        "pad_centre": {
+          "type": "script",
+          "inputs": {
+            "cloud": {
+              "$ref": "find_pad.cloud"
+            },
+            "size_x_m": 0.07,
+            "size_y_m": 0.13,
+            "table_z": 0.74
+          },
+          "script": "scripts/perceive_pad/pad_from_extent.py"
+        },
+        "found": {
+          "type": "noop"
+        },
+        "missing": {
+          "type": "script",
+          "inputs": {
+            "evidence": {
+              "$ref": "find_pad.evidence"
+            },
+            "what": "pad"
+          },
+          "script": "scripts/perceive_pad/report_not_found.py"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "find_pad"
+        ],
+        [
+          "pad_centre",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ],
+        [
+          "missing",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "find_pad": {
+          "router_field": "route",
+          "mapping": {
+            "found": "pad_centre",
+            "not_found": "missing"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_mouse": {
+      "skill": "generic",
+      "inputs": {
+        "mouse_obb": "OrientedBoundingBox",
+        "mouse_yaw_deg": "float",
+        "mouse_height_m": "float"
+      },
+      "outputs": {
+        "arm_id": {
+          "$ref": "compute_grasp.arm_id"
+        },
+        "psi_deg": {
+          "$ref": "compute_grasp.psi_deg"
+        },
+        "tcp_dz": {
+          "$ref": "compute_grasp.tcp_dz"
+        }
+      },
+      "nodes": {
+        "compute_grasp": {
+          "type": "script",
+          "inputs": {
+            "mouse_obb": {
+              "$ref": "in.mouse_obb"
+            },
+            "yaw_deg": {
+              "$ref": "in.mouse_yaw_deg"
+            },
+            "height_m": {
+              "$ref": "in.mouse_height_m"
+            },
+            "table_z": 0.74,
+            "fingertip_below_tcp_m": 0.036,
+            "finger_clearance_m": 0.004,
+            "hover_dz": 0.1,
+            "lift_dz": 0.1
+          },
+          "script": "scripts/grasp_mouse/compute_grasp.py"
+        },
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "compute_grasp.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "hover": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "compute_grasp.arm_id"
+            },
+            "pose": {
+              "$ref": "compute_grasp.hover_pose"
+            }
+          },
+          "script": "scripts/grasp_mouse/servo_to.py"
+        },
+        "descend": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "compute_grasp.arm_id"
+            },
+            "pose": {
+              "$ref": "compute_grasp.grasp_pose"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "compute_grasp.arm_id"
+            }
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "compute_grasp.arm_id"
+            },
+            "pose": {
+              "$ref": "compute_grasp.lift_pose"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "compute_grasp"
+        ],
+        [
+          "compute_grasp",
+          "open"
+        ],
+        [
+          "open",
+          "hover"
+        ],
+        [
+          "hover",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_on_pad": {
+      "skill": "generic",
+      "inputs": {
+        "pad_center": "Vec3",
+        "arm_id": "int",
+        "psi_deg": "float",
+        "tcp_dz": "float",
+        "mouse_length_m": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "measure_pose": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "in.arm_id"
+            },
+            "psi_deg": {
+              "$ref": "in.psi_deg"
+            },
+            "tcp_dz": {
+              "$ref": "in.tcp_dz"
+            },
+            "table_z": 0.74,
+            "lift_dz": 0.1
+          },
+          "script": "scripts/place_on_pad/measure_pose.py"
+        },
+        "show": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "in.arm_id"
+            },
+            "pose": {
+              "$ref": "measure_pose.measure_pose"
+            }
+          },
+          "script": "scripts/place_on_pad/servo_to.py"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "measure_in_hand": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "arm_id": {
+              "$ref": "in.arm_id"
+            },
+            "camera_name": "front_camera",
+            "psi_measure": {
+              "$ref": "measure_pose.psi_measure"
+            },
+            "pad_center": {
+              "$ref": "in.pad_center"
+            },
+            "length_m": {
+              "$ref": "in.mouse_length_m"
+            },
+            "tcp_dz": {
+              "$ref": "in.tcp_dz"
+            },
+            "release_gap_m": 0.008,
+            "carry_dz": 0.08,
+            "retract_dz": 0.08
+          },
+          "script": "scripts/place_on_pad/measure_in_hand.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "in.arm_id"
+            },
+            "pose": {
+              "$ref": "measure_in_hand.carry_pose"
+            },
+            "recover_pose": {
+              "$ref": "measure_pose.measure_pose"
+            }
+          },
+          "script": "scripts/place_on_pad/servo_to.py"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "arm_id": {
+              "$ref": "in.arm_id"
+            },
+            "pose": {
+              "$ref": "measure_in_hand.place_pose"
+            },
+            "recover_pose": {
+              "$ref": "measure_in_hand.carry_pose"
+            }
+          },
+          "script": "scripts/place_on_pad/servo_to.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": {
+              "$ref": "in.arm_id"
+            }
+          },
+          "tool": "robot.open_gripper"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "measure_pose"
+        ],
+        [
+          "measure_pose",
+          "show"
+        ],
+        [
+          "show",
+          "observe"
+        ],
+        [
+          "observe",
+          "measure_in_hand"
+        ],
+        [
+          "measure_in_hand",
+          "carry"
+        ],
+        [
+          "carry",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    }
+  }
+}

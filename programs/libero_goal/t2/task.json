@@ -1,0 +1,61 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robosuite.libero:LiberoBackend",
+    "benchmark": "LIBERO",
+    "camera_height": 512,
+    "camera_width": 512,
+    "cameras": [
+      "agentview",
+      "robot0_eye_in_hand"
+    ],
+    "control_freq": 20,
+    "controller": "OSC_POSE",
+    "env_name": "libero_goal/2",
+    "fixture_samplers": "fresh_env",
+    "initial_states": "sampled",
+    "settle_steps": 10,
+    "suite": "libero_goal",
+    "task_id": 2,
+    "vision_sim_tools": []
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 300,
+        "num_trials": 200,
+        "seed_start": 95000000
+      },
+      "final": {
+        "horizon": 300,
+        "num_trials": 500,
+        "seed_start": 95100000
+      }
+    }
+  },
+  "goal": "LIBERO's native success predicate for this task holds within 300 control steps: On(wine_bottle_1, wooden_cabinet_1_top_side), all on the same step.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "agentview",
+      "robot0_eye_in_hand"
+    ],
+    "camera_width": 512,
+    "camera_height": 512,
+    "skill_registries": []
+  },
+  "id": "liberogoal_t2",
+  "language_description": "Put the wine bottle on top of the cabinet.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "all named MuJoCo bodies, geoms, sites, joints, contacts, observations, and LIBERO goal predicates"
+  },
+  "schema_version": "agent2policy-task/2"
+}

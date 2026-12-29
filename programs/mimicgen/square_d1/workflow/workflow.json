@@ -1,0 +1,823 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "square_nut_on_peg",
+    "description": "Vision-only: find nut+peg by depth, grasp handle, turn square, look-correct-look over the peg, lower, release."
+  },
+  "nodes": {
+    "perceive_scene": {
+      "type": "subgraph",
+      "ref": "perceive_scene"
+    },
+    "grasp_handle": {
+      "type": "subgraph",
+      "inputs": {
+        "handle_point": {
+          "$ref": "perceive_scene.handle_point"
+        },
+        "nut_yaw_deg": {
+          "$ref": "perceive_scene.nut_yaw_deg"
+        },
+        "table_z": {
+          "$ref": "perceive_scene.table_z"
+        },
+        "peg_center": {
+          "$ref": "perceive_scene.peg_center"
+        },
+        "peg_top_z": {
+          "$ref": "perceive_scene.peg_top_z"
+        },
+        "nut_center": {
+          "$ref": "perceive_scene.nut_center"
+        }
+      },
+      "ref": "grasp_handle"
+    },
+    "place_on_peg": {
+      "type": "subgraph",
+      "inputs": {
+        "nut_center": {
+          "$ref": "perceive_scene.nut_center"
+        },
+        "nut_yaw_deg": {
+          "$ref": "perceive_scene.nut_yaw_deg"
+        },
+        "peg_center": {
+          "$ref": "perceive_scene.peg_center"
+        },
+        "peg_top_z": {
+          "$ref": "perceive_scene.peg_top_z"
+        },
+        "table_z": {
+          "$ref": "perceive_scene.table_z"
+        }
+      },
+      "ref": "place_on_peg"
+    },
+    "perceive_again": {
+      "type": "subgraph",
+      "ref": "perceive_again"
+    },
+    "grasp_again": {
+      "type": "subgraph",
+      "inputs": {
+        "handle_point": {
+          "$ref": "perceive_again.handle_point"
+        },
+        "nut_yaw_deg": {
+          "$ref": "perceive_again.nut_yaw_deg"
+        },
+        "table_z": {
+          "$ref": "perceive_again.table_z"
+        },
+        "peg_center": {
+          "$ref": "perceive_again.peg_center"
+        },
+        "peg_top_z": {
+          "$ref": "perceive_again.peg_top_z"
+        },
+        "nut_center": {
+          "$ref": "perceive_again.nut_center"
+        }
+      },
+      "ref": "grasp_again"
+    },
+    "place_after_retry": {
+      "type": "subgraph",
+      "inputs": {
+        "nut_center": {
+          "$ref": "perceive_again.nut_center"
+        },
+        "nut_yaw_deg": {
+          "$ref": "perceive_again.nut_yaw_deg"
+        },
+        "peg_center": {
+          "$ref": "perceive_again.peg_center"
+        },
+        "peg_top_z": {
+          "$ref": "perceive_again.peg_top_z"
+        },
+        "table_z": {
+          "$ref": "perceive_again.table_z"
+        }
+      },
+      "ref": "place_on_peg"
+    },
+    "success": {
+      "type": "end",
+      "status": "success"
+    },
+    "failure": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive_scene"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive_scene": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_handle",
+        "not_found": "failure"
+      }
+    },
+    "grasp_handle": {
+      "router_field": "exit",
+      "mapping": {
+        "held": "place_on_peg",
+        "missed": "perceive_again",
+        "failed": "failure"
+      }
+    },
+    "place_on_peg": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "success",
+        "blocked": "failure"
+      }
+    },
+    "perceive_again": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_again",
+        "not_found": "failure"
+      }
+    },
+    "grasp_again": {
+      "router_field": "exit",
+      "mapping": {
+        "held": "place_after_retry",
+        "missed": "failure",
+        "failed": "failure"
+      }
+    },
+    "place_after_retry": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "success",
+        "blocked": "failure"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive_scene": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "table_z": {
+          "$ref": "perceive.table_z"
+        },
+        "nut_center": {
+          "$ref": "perceive.nut_center"
+        },
+        "nut_yaw_deg": {
+          "$ref": "perceive.nut_yaw_deg"
+        },
+        "handle_point": {
+          "$ref": "perceive.handle_point"
+        },
+        "peg_center": {
+          "$ref": "perceive.peg_center"
+        },
+        "peg_top_z": {
+          "$ref": "perceive.peg_top_z"
+        }
+      },
+      "nodes": {
+        "settle": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 10
+          },
+          "tool": "robot.open_gripper"
+        },
+        "perceive": {
+          "type": "script",
+          "script": "scripts/perceive/perceive_by_height.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "settle"
+        ],
+        [
+          "settle",
+          "perceive"
+        ],
+        [
+          "perceive",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_handle": {
+      "skill": "generic",
+      "inputs": {
+        "handle_point": "Vec3",
+        "nut_yaw_deg": "float",
+        "table_z": "float",
+        "peg_center": "Vec3",
+        "peg_top_z": "float",
+        "nut_center": "Vec3"
+      },
+      "outputs": {},
+      "nodes": {
+        "compute_grasp": {
+          "type": "script",
+          "inputs": {
+            "handle_point": {
+              "$ref": "in.handle_point"
+            },
+            "nut_yaw_deg": {
+              "$ref": "in.nut_yaw_deg"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "peg_center": {
+              "$ref": "in.peg_center"
+            },
+            "peg_top_z": {
+              "$ref": "in.peg_top_z"
+            },
+            "nut_center": {
+              "$ref": "in.nut_center"
+            },
+            "tcp_drop_m": 0.1
+          },
+          "script": "scripts/grasp/compute_align_pose.py"
+        },
+        "pre_rotate": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.hover_pose"
+            },
+            "rotation_only": true,
+            "accept_m": 0.03
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "rotate_align": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.hover_pose"
+            },
+            "accept_m": 0.015,
+            "via_rise_m": 0.08
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.grasp_pose"
+            },
+            "cartesian": true,
+            "accept_m": 0.015
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 15
+          },
+          "tool": "robot.close_gripper"
+        },
+        "verify_hold": {
+          "type": "script",
+          "script": "scripts/grasp/verify_hold.py"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "compute_grasp"
+        ],
+        [
+          "compute_grasp",
+          "pre_rotate"
+        ],
+        [
+          "pre_rotate",
+          "rotate_align"
+        ],
+        [
+          "rotate_align",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "verify_hold"
+        ],
+        [
+          "verify_hold",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": "route",
+        "success_values": [
+          "held",
+          "missed"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "perceive_again": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "table_z": {
+          "$ref": "perceive.table_z"
+        },
+        "nut_center": {
+          "$ref": "perceive.nut_center"
+        },
+        "nut_yaw_deg": {
+          "$ref": "perceive.nut_yaw_deg"
+        },
+        "handle_point": {
+          "$ref": "perceive.handle_point"
+        },
+        "peg_center": {
+          "$ref": "perceive.peg_center"
+        },
+        "peg_top_z": {
+          "$ref": "perceive.peg_top_z"
+        }
+      },
+      "nodes": {
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 5
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat_target": {
+          "type": "script",
+          "script": "scripts/grasp/retreat_pose.py"
+        },
+        "retreat": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "retreat_target.pose"
+            },
+            "cartesian": true,
+            "accept_m": 0.03
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "settle": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 10
+          },
+          "tool": "robot.open_gripper"
+        },
+        "perceive": {
+          "type": "script",
+          "script": "scripts/perceive/perceive_by_height.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "open"
+        ],
+        [
+          "open",
+          "retreat_target"
+        ],
+        [
+          "retreat_target",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "settle"
+        ],
+        [
+          "settle",
+          "perceive"
+        ],
+        [
+          "perceive",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_again": {
+      "skill": "generic",
+      "inputs": {
+        "handle_point": "Vec3",
+        "nut_yaw_deg": "float",
+        "table_z": "float",
+        "peg_center": "Vec3",
+        "peg_top_z": "float",
+        "nut_center": "Vec3"
+      },
+      "outputs": {},
+      "nodes": {
+        "compute_grasp": {
+          "type": "script",
+          "inputs": {
+            "handle_point": {
+              "$ref": "in.handle_point"
+            },
+            "nut_yaw_deg": {
+              "$ref": "in.nut_yaw_deg"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "peg_center": {
+              "$ref": "in.peg_center"
+            },
+            "peg_top_z": {
+              "$ref": "in.peg_top_z"
+            },
+            "nut_center": {
+              "$ref": "in.nut_center"
+            },
+            "tcp_drop_m": 0.1
+          },
+          "script": "scripts/grasp/compute_align_pose.py"
+        },
+        "pre_rotate": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.hover_pose"
+            },
+            "rotation_only": true,
+            "accept_m": 0.03
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "rotate_align": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.hover_pose"
+            },
+            "accept_m": 0.015,
+            "via_rise_m": 0.08
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_grasp.grasp_pose"
+            },
+            "cartesian": true,
+            "accept_m": 0.015
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 15
+          },
+          "tool": "robot.close_gripper"
+        },
+        "verify_hold": {
+          "type": "script",
+          "script": "scripts/grasp/verify_hold.py"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "compute_grasp"
+        ],
+        [
+          "compute_grasp",
+          "pre_rotate"
+        ],
+        [
+          "pre_rotate",
+          "rotate_align"
+        ],
+        [
+          "rotate_align",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "verify_hold"
+        ],
+        [
+          "verify_hold",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": "route",
+        "success_values": [
+          "held",
+          "missed"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_on_peg": {
+      "skill": "generic",
+      "inputs": {
+        "nut_center": "Vec3",
+        "nut_yaw_deg": "float",
+        "peg_center": "Vec3",
+        "peg_top_z": "float",
+        "table_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "lift_target": {
+          "type": "script",
+          "inputs": {
+            "peg_top_z": {
+              "$ref": "in.peg_top_z"
+            },
+            "nut_center": {
+              "$ref": "in.nut_center"
+            },
+            "tcp_drop_m": 0.1
+          },
+          "script": "scripts/place/lift_grasped.py"
+        },
+        "lift": {
+          "type": "tool",
+          "inputs": {
+            "pose": {
+              "$ref": "lift_target.lift_pose"
+            }
+          },
+          "tool": "robot.go_to_pose_cartesian"
+        },
+        "compute_place": {
+          "type": "script",
+          "inputs": {
+            "grasp_ee": {
+              "$ref": "lift_target.grasp_ee"
+            },
+            "nut_center": {
+              "$ref": "in.nut_center"
+            },
+            "nut_yaw_deg": {
+              "$ref": "in.nut_yaw_deg"
+            },
+            "peg_center": {
+              "$ref": "in.peg_center"
+            },
+            "peg_top_z": {
+              "$ref": "in.peg_top_z"
+            },
+            "tcp_drop_m": 0.1
+          },
+          "script": "scripts/place/compute_drop_pose.py"
+        },
+        "turn_half": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_place.half_turn_pose"
+            },
+            "rotation_only": true,
+            "accept_m": 0.03
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "turn": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_place.above_pose"
+            },
+            "rotation_only": true,
+            "accept_m": 0.03
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "move_above": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "compute_place.above_pose"
+            },
+            "accept_m": 0.02,
+            "via_rise_m": 0.04
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "look_1": {
+          "type": "script",
+          "inputs": {
+            "expected_offset": {
+              "$ref": "compute_place.expected_offset"
+            },
+            "expected_yaw_deg": {
+              "$ref": "compute_place.expected_yaw_deg"
+            },
+            "peg_center": {
+              "$ref": "in.peg_center"
+            },
+            "rise_m": 0.02,
+            "yaw_window_deg": 8.0,
+            "shift_window_m": 0.012,
+            "tcp_drop_m": 0.1
+          },
+          "script": "scripts/place/measure_held_nut.py"
+        },
+        "correct_1": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "look_1.corrected_pose"
+            },
+            "cartesian": true,
+            "accept_m": 0.02
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "look_final": {
+          "type": "script",
+          "inputs": {
+            "expected_offset": {
+              "$ref": "look_1.ring_offset"
+            },
+            "expected_yaw_deg": {
+              "$ref": "look_1.nut_yaw_deg"
+            },
+            "peg_center": {
+              "$ref": "in.peg_center"
+            },
+            "engage_pose": {
+              "$ref": "compute_place.engage_pose"
+            },
+            "release_pose": {
+              "$ref": "compute_place.release_pose"
+            },
+            "yaw_window_deg": 8.0,
+            "shift_window_m": 0.012,
+            "tcp_drop_m": 0.1
+          },
+          "script": "scripts/place/measure_held_nut.py"
+        },
+        "engage": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "look_final.engage_pose"
+            },
+            "cartesian": true,
+            "accept_m": 0.015,
+            "retries": 0
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "look_final.release_pose"
+            },
+            "cartesian": true,
+            "accept_m": 0.025,
+            "retries": 0
+          },
+          "script": "scripts/place/move_checked.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 10
+          },
+          "tool": "robot.open_gripper"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "lift_target"
+        ],
+        [
+          "lift_target",
+          "lift"
+        ],
+        [
+          "lift",
+          "compute_place"
+        ],
+        [
+          "compute_place",
+          "turn_half"
+        ],
+        [
+          "turn_half",
+          "turn"
+        ],
+        [
+          "turn",
+          "move_above"
+        ],
+        [
+          "move_above",
+          "look_1"
+        ],
+        [
+          "look_1",
+          "correct_1"
+        ],
+        [
+          "correct_1",
+          "look_final"
+        ],
+        [
+          "look_final",
+          "engage"
+        ],
+        [
+          "engage",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    }
+  }
+}

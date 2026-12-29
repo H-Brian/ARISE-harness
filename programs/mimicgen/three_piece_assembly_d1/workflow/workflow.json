@@ -1,0 +1,908 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "three_piece_assembly_vision",
+    "description": "Survey by depth, insert piece 1 into the base, seat piece 2 on piece 1."
+  },
+  "nodes": {
+    "survey": {
+      "type": "subgraph",
+      "ref": "survey"
+    },
+    "grasp_piece1": {
+      "type": "subgraph",
+      "ref": "grasp_piece1"
+    },
+    "insert_piece1": {
+      "type": "subgraph",
+      "ref": "insert_piece1"
+    },
+    "look_seated": {
+      "type": "subgraph",
+      "ref": "look_seated"
+    },
+    "grasp_piece2": {
+      "type": "subgraph",
+      "ref": "grasp_piece2"
+    },
+    "place_piece2": {
+      "type": "subgraph",
+      "ref": "place_piece2"
+    },
+    "done": {
+      "type": "end",
+      "status": "success"
+    },
+    "abort": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "survey"
+    ]
+  ],
+  "conditional_edges": {
+    "survey": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_piece1",
+        "not_found": "abort"
+      }
+    },
+    "grasp_piece1": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "insert_piece1",
+        "missed": "abort",
+        "failed": "abort"
+      }
+    },
+    "insert_piece1": {
+      "router_field": "exit",
+      "mapping": {
+        "inserted": "look_seated",
+        "blocked": "abort",
+        "failed": "abort"
+      }
+    },
+    "look_seated": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_piece2",
+        "not_found": "abort"
+      }
+    },
+    "grasp_piece2": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "place_piece2",
+        "missed": "abort",
+        "failed": "abort"
+      }
+    },
+    "place_piece2": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "done",
+        "blocked": "abort",
+        "failed": "abort"
+      }
+    }
+  },
+  "subgraphs": {
+    "survey": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "base": {
+          "$ref": "perceive.base"
+        },
+        "piece1": {
+          "$ref": "perceive.piece1"
+        },
+        "piece2": {
+          "$ref": "perceive.piece2"
+        },
+        "table_z": {
+          "$ref": "perceive.table_z"
+        }
+      },
+      "nodes": {
+        "open": {
+          "type": "script",
+          "inputs": {
+            "close": false,
+            "settle_steps": 4
+          },
+          "script": "scripts/common/grip.py"
+        },
+        "raise_hand": {
+          "type": "script",
+          "inputs": {
+            "x": 0.5,
+            "y": 0.0,
+            "pad_h": 0.455,
+            "xy_tol": 0.03,
+            "z_tol": 0.03,
+            "max_iter": 1,
+            "fail_m": 0.05
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "perceive": {
+          "type": "script",
+          "inputs": {
+            "need_base": true
+          },
+          "script": "scripts/survey/perceive_parts.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "open"
+        ],
+        [
+          "open",
+          "raise_hand"
+        ],
+        [
+          "raise_hand",
+          "perceive"
+        ],
+        [
+          "perceive",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_piece1": {
+      "skill": "generic",
+      "inputs": {
+        "piece1": "Vec3",
+        "base": "Vec3",
+        "table_z": "float"
+      },
+      "outputs": {
+        "piece1_hand": {
+          "$ref": "descend.reached"
+        },
+        "piece1_tilt": {
+          "$ref": "plan_tilt.tilt_deg"
+        }
+      },
+      "nodes": {
+        "plan_tilt": {
+          "type": "script",
+          "inputs": {
+            "part": {
+              "$ref": "in.piece1"
+            },
+            "dest": {
+              "$ref": "in.base"
+            },
+            "far_m": 0.75
+          },
+          "script": "scripts/common/plan_tilt.py"
+        },
+        "open": {
+          "type": "script",
+          "inputs": {
+            "close": false,
+            "settle_steps": 4
+          },
+          "script": "scripts/common/grip.py"
+        },
+        "hover": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.16,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.piece1"
+            },
+            "tilt_deg": {
+              "$ref": "plan_tilt.tilt_deg"
+            },
+            "xy_tol": 0.01,
+            "z_tol": 0.01,
+            "max_iter": 2,
+            "fail_m": 0.03
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.075,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.piece1"
+            },
+            "tilt_deg": {
+              "$ref": "plan_tilt.tilt_deg"
+            },
+            "xy_tol": 0.004
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "close": {
+          "type": "script",
+          "inputs": {
+            "close": true,
+            "settle_steps": 12,
+            "min_fraction": 0.25,
+            "max_fraction": 0.65
+          },
+          "script": "scripts/common/grip.py"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.25,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "tilt_deg": {
+              "$ref": "plan_tilt.tilt_deg"
+            },
+            "xy_tol": 0.01,
+            "z_tol": 0.01,
+            "max_iter": 2,
+            "fail_m": 0.03
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "grasped": {
+          "type": "noop"
+        },
+        "missed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan_tilt"
+        ],
+        [
+          "plan_tilt",
+          "open"
+        ],
+        [
+          "open",
+          "hover"
+        ],
+        [
+          "hover",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "lift",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ],
+        [
+          "missed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "close": {
+          "router_field": "route",
+          "mapping": {
+            "held": "lift",
+            "empty": "missed"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped",
+          "missed"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "insert_piece1": {
+      "skill": "generic",
+      "inputs": {
+        "base": "Vec3",
+        "piece1": "Vec3",
+        "piece1_hand": "Vec3",
+        "piece1_tilt": "float",
+        "table_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.25,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.base"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece1_tilt"
+            },
+            "held_part": {
+              "$ref": "in.piece1"
+            },
+            "held_hand": {
+              "$ref": "in.piece1_hand"
+            }
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.13,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.base"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece1_tilt"
+            },
+            "z_tol": 0.005,
+            "held_part": {
+              "$ref": "in.piece1"
+            },
+            "held_hand": {
+              "$ref": "in.piece1_hand"
+            }
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "look": {
+          "type": "script",
+          "inputs": {
+            "seat": {
+              "$ref": "in.base"
+            },
+            "pad": {
+              "$ref": "lower.reached"
+            },
+            "held_hand": {
+              "$ref": "in.piece1_hand"
+            }
+          },
+          "script": "scripts/insert/look_held.py"
+        },
+        "align": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.12,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "look.target"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece1_tilt"
+            },
+            "z_tol": 0.005
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "seat": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.068,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "look.target"
+            },
+            "contact": true,
+            "block_m": 0.025,
+            "max_iter": 8,
+            "contact_max_steps": 12,
+            "contact_step_m": 0.02,
+            "tilt_deg": {
+              "$ref": "in.piece1_tilt"
+            }
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "release": {
+          "type": "script",
+          "inputs": {
+            "close": false,
+            "settle_steps": 8
+          },
+          "script": "scripts/common/grip.py"
+        },
+        "retreat": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.22,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece1_tilt"
+            },
+            "xy_tol": 0.01,
+            "z_tol": 0.01,
+            "max_iter": 1,
+            "fail_m": 0.1,
+            "max_steps": 30
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "inserted": {
+          "type": "noop"
+        },
+        "blocked": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "carry"
+        ],
+        [
+          "carry",
+          "lower"
+        ],
+        [
+          "lower",
+          "look"
+        ],
+        [
+          "look",
+          "align"
+        ],
+        [
+          "align",
+          "seat"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "inserted"
+        ],
+        [
+          "inserted",
+          "END"
+        ],
+        [
+          "blocked",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "seat": {
+          "router_field": "route",
+          "mapping": {
+            "clear": "release",
+            "blocked": "blocked"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "inserted",
+          "blocked"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "look_seated": {
+      "skill": "generic",
+      "inputs": {
+        "base": "Vec3"
+      },
+      "outputs": {
+        "seat": {
+          "$ref": "perceive.piece1"
+        }
+      },
+      "nodes": {
+        "perceive": {
+          "type": "script",
+          "inputs": {
+            "need_base": false,
+            "need_piece2": false,
+            "near": {
+              "$ref": "in.base"
+            }
+          },
+          "script": "scripts/survey/perceive_parts.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "perceive"
+        ],
+        [
+          "perceive",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_piece2": {
+      "skill": "generic",
+      "inputs": {
+        "piece2": "Vec3",
+        "seat": "Vec3",
+        "table_z": "float"
+      },
+      "outputs": {
+        "piece2_hand": {
+          "$ref": "descend.reached"
+        },
+        "piece2_tilt": {
+          "$ref": "plan_tilt.tilt_deg"
+        }
+      },
+      "nodes": {
+        "plan_tilt": {
+          "type": "script",
+          "inputs": {
+            "part": {
+              "$ref": "in.piece2"
+            },
+            "dest": {
+              "$ref": "in.seat"
+            },
+            "far_m": 0.75
+          },
+          "script": "scripts/common/plan_tilt.py"
+        },
+        "open": {
+          "type": "script",
+          "inputs": {
+            "close": false,
+            "settle_steps": 4
+          },
+          "script": "scripts/common/grip.py"
+        },
+        "hover": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.2,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.piece2"
+            },
+            "tilt_deg": {
+              "$ref": "plan_tilt.tilt_deg"
+            },
+            "xy_tol": 0.01,
+            "z_tol": 0.01,
+            "max_iter": 2,
+            "fail_m": 0.03
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.142,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.piece2"
+            },
+            "tilt_deg": {
+              "$ref": "plan_tilt.tilt_deg"
+            },
+            "xy_tol": 0.003
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "close": {
+          "type": "script",
+          "inputs": {
+            "close": true,
+            "settle_steps": 12,
+            "min_fraction": 0.3,
+            "max_fraction": 0.75
+          },
+          "script": "scripts/common/grip.py"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.27,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "tilt_deg": {
+              "$ref": "plan_tilt.tilt_deg"
+            },
+            "xy_tol": 0.01,
+            "z_tol": 0.01,
+            "max_iter": 2,
+            "fail_m": 0.03
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "grasped": {
+          "type": "noop"
+        },
+        "missed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan_tilt"
+        ],
+        [
+          "plan_tilt",
+          "open"
+        ],
+        [
+          "open",
+          "hover"
+        ],
+        [
+          "hover",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "lift",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ],
+        [
+          "missed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "close": {
+          "router_field": "route",
+          "mapping": {
+            "held": "lift",
+            "empty": "missed"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped",
+          "missed"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_piece2": {
+      "skill": "generic",
+      "inputs": {
+        "seat": "Vec3",
+        "piece2": "Vec3",
+        "piece2_hand": "Vec3",
+        "piece2_tilt": "float",
+        "table_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.27,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.seat"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece2_tilt"
+            },
+            "held_part": {
+              "$ref": "in.piece2"
+            },
+            "held_hand": {
+              "$ref": "in.piece2_hand"
+            }
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.255,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.seat"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece2_tilt"
+            },
+            "z_tol": 0.005,
+            "held_part": {
+              "$ref": "in.piece2"
+            },
+            "held_hand": {
+              "$ref": "in.piece2_hand"
+            }
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "seat": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.18,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "point": {
+              "$ref": "in.seat"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece2_tilt"
+            },
+            "contact": true,
+            "block_m": 0.03,
+            "max_iter": 8,
+            "contact_max_steps": 12,
+            "held_part": {
+              "$ref": "in.piece2"
+            },
+            "held_hand": {
+              "$ref": "in.piece2_hand"
+            }
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "release": {
+          "type": "script",
+          "inputs": {
+            "close": false,
+            "settle_steps": 8
+          },
+          "script": "scripts/common/grip.py"
+        },
+        "retreat": {
+          "type": "script",
+          "inputs": {
+            "pad_h": 0.22,
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "tilt_deg": {
+              "$ref": "in.piece2_tilt"
+            },
+            "xy_tol": 0.01,
+            "z_tol": 0.01,
+            "max_iter": 1,
+            "fail_m": 0.1,
+            "max_steps": 30
+          },
+          "script": "scripts/common/move_tcp.py"
+        },
+        "placed": {
+          "type": "noop"
+        },
+        "blocked": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "carry"
+        ],
+        [
+          "carry",
+          "lower"
+        ],
+        [
+          "lower",
+          "seat"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ],
+        [
+          "blocked",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "seat": {
+          "router_field": "route",
+          "mapping": {
+            "clear": "release",
+            "blocked": "blocked"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed",
+          "blocked"
+        ]
+      },
+      "on_error": "failed"
+    }
+  }
+}

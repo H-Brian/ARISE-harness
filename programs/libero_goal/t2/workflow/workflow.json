@@ -1,0 +1,489 @@
+{
+ "version": 3,
+ "meta": {
+  "task": "Put the wine bottle on top of the cabinet.",
+  "profile": "vision"
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive"
+  },
+  "grasp": {
+   "type": "subgraph",
+   "ref": "grasp",
+   "inputs": {
+    "bottle_xy": {
+     "$ref": "perceive.bottle_point"
+    },
+    "bottle_top_z": {
+     "$ref": "perceive.bottle_top_z"
+    },
+    "bottle_base_z": {
+     "$ref": "perceive.bottle_base_z"
+    },
+    "cabinet_top_z": {
+     "$ref": "perceive.cabinet_top_z"
+    }
+   }
+  },
+  "place": {
+   "type": "subgraph",
+   "ref": "place",
+   "inputs": {
+    "cabinet_center": {
+     "$ref": "perceive.cabinet_point"
+    },
+    "cabinet_top_z": {
+     "$ref": "perceive.cabinet_top_z"
+    },
+    "carry_z": {
+     "$ref": "grasp.carry_z"
+    },
+    "release_z": {
+     "$ref": "grasp.release_z"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "failed": {
+   "type": "end",
+   "status": "failure",
+   "recovery": [
+    {
+     "tool": "robot.set_grip",
+     "inputs": {
+      "fraction": 1.0
+     }
+    }
+   ]
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp",
+    "not_found": "failed"
+   }
+  },
+  "grasp": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place",
+    "missed": "failed",
+    "failed": "failed"
+   }
+  },
+  "place": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "not_placed": "failed",
+    "blocked": "failed"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive": {
+   "skill": "perceiving-objects-by-height",
+   "inputs": {},
+   "nodes": {
+    "locate": {
+     "type": "script",
+     "script": "scripts/locate_scene.py",
+     "inputs": {
+      "camera_name": "agentview"
+     }
+    },
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "bottle_blob": {
+     "type": "script",
+     "script": "scripts/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      },
+      "camera_name": "agentview",
+      "plane_point": {
+       "$ref": "locate.table_point"
+      },
+      "plane_normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "roi_center": [
+       {
+        "$ref": "locate.bottle_xy.0"
+       },
+       {
+        "$ref": "locate.bottle_xy.1"
+       },
+       {
+        "$ref": "locate.table_z"
+       }
+      ],
+      "roi_radius_m": 0.035,
+      "min_height_m": 0.01,
+      "max_height_m": 0.2,
+      "max_footprint_m": 0.09,
+      "min_points": 40,
+      "select": "largest"
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "locate"
+    ],
+    [
+     "locate",
+     "observe"
+    ],
+    [
+     "observe",
+     "bottle_blob"
+    ],
+    [
+     "bottle_blob",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "bottle_xy": {
+     "$ref": "locate.bottle_xy"
+    },
+    "bottle_point": {
+     "$ref": "locate.bottle_point"
+    },
+    "cabinet_point": {
+     "$ref": "locate.cabinet_point"
+    },
+    "bottle_top_z": {
+     "$ref": "locate.bottle_top_z"
+    },
+    "bottle_base_z": {
+     "$ref": "locate.bottle_base_z"
+    },
+    "cabinet_center": {
+     "$ref": "locate.cabinet_center"
+    },
+    "cabinet_top_z": {
+     "$ref": "locate.cabinet_top_z"
+    },
+    "bottle_obb": {
+     "$ref": "bottle_blob.obb"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "grasp": {
+   "skill": "",
+   "inputs": {
+    "bottle_xy": "Vec3",
+    "bottle_top_z": "float",
+    "bottle_base_z": "float",
+    "cabinet_top_z": "float"
+   },
+   "nodes": {
+    "open": {
+     "type": "tool",
+     "tool": "robot.set_grip",
+     "inputs": {
+      "fraction": 1.0,
+      "settle_steps": 0
+     }
+    },
+    "approach": {
+     "type": "script",
+     "script": "scripts/move_to.py",
+     "inputs": {
+      "xy": {
+       "$ref": "in.bottle_xy"
+      },
+      "z_ref": {
+       "$ref": "in.bottle_top_z"
+      },
+      "dz": 0.05
+     }
+    },
+    "descend": {
+     "type": "script",
+     "script": "scripts/move_to.py",
+     "inputs": {
+      "keep_xy": true,
+      "z_ref": {
+       "$ref": "in.bottle_top_z"
+      },
+      "dz": -0.022,
+      "tolerate_stall": true
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "settle_steps": 15
+     }
+    },
+    "check": {
+     "type": "script",
+     "script": "scripts/check_grip.py",
+     "inputs": {}
+    },
+    "heights": {
+     "type": "script",
+     "script": "scripts/carry_heights.py",
+     "inputs": {
+      "tip_at_grasp": {
+       "$ref": "descend.tip"
+      },
+      "bottle_base_z": {
+       "$ref": "in.bottle_base_z"
+      },
+      "cabinet_top_z": {
+       "$ref": "in.cabinet_top_z"
+      }
+     }
+    },
+    "lift": {
+     "type": "script",
+     "script": "scripts/move_to.py",
+     "inputs": {
+      "keep_xy": true,
+      "z_ref": {
+       "$ref": "heights.carry_z"
+      }
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    },
+    "missed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "open"
+    ],
+    [
+     "open",
+     "approach"
+    ],
+    [
+     "approach",
+     "descend"
+    ],
+    [
+     "descend",
+     "close"
+    ],
+    [
+     "close",
+     "check"
+    ],
+    [
+     "heights",
+     "lift"
+    ],
+    [
+     "lift",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ],
+    [
+     "missed",
+     "END"
+    ]
+   ],
+   "conditional_edges": {
+    "check": {
+     "router_field": "route",
+     "mapping": {
+      "held": "heights",
+      "missed": "missed"
+     }
+    }
+   },
+   "outputs": {
+    "carry_z": {
+     "$ref": "heights.carry_z"
+    },
+    "release_z": {
+     "$ref": "heights.release_z"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped",
+     "missed"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place": {
+   "skill": "",
+   "inputs": {
+    "cabinet_center": "Vec3",
+    "cabinet_top_z": "float",
+    "carry_z": "float",
+    "release_z": "float"
+   },
+   "nodes": {
+    "transport": {
+     "type": "script",
+     "script": "scripts/move_to.py",
+     "inputs": {
+      "xy": {
+       "$ref": "in.cabinet_center"
+      },
+      "z_ref": {
+       "$ref": "in.carry_z"
+      },
+      "toward_base": 0.03
+     }
+    },
+    "steady": {
+     "type": "tool",
+     "tool": "robot.wait_steps",
+     "inputs": {
+      "steps": 12
+     }
+    },
+    "lower": {
+     "type": "script",
+     "script": "scripts/move_to.py",
+     "inputs": {
+      "keep_xy": true,
+      "z_ref": {
+       "$ref": "in.release_z"
+      },
+      "tolerate_stall": true
+     }
+    },
+    "release": {
+     "type": "tool",
+     "tool": "robot.set_grip",
+     "inputs": {
+      "fraction": 1.0,
+      "settle_steps": 8
+     }
+    },
+    "retreat": {
+     "type": "script",
+     "script": "scripts/move_to.py",
+     "inputs": {
+      "from_current": true,
+      "toward_base": 0.1,
+      "z_ref": null,
+      "dz": 0.02,
+      "tolerate_stall": true
+     }
+    },
+    "verify": {
+     "type": "script",
+     "script": "scripts/verify_placed.py",
+     "inputs": {
+      "place_xy": {
+       "$ref": "lower.tip"
+      },
+      "cabinet_top_z": {
+       "$ref": "in.cabinet_top_z"
+      }
+     }
+    },
+    "placed": {
+     "type": "noop"
+    },
+    "not_placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "transport"
+    ],
+    [
+     "transport",
+     "steady"
+    ],
+    [
+     "steady",
+     "lower"
+    ],
+    [
+     "lower",
+     "release"
+    ],
+    [
+     "release",
+     "retreat"
+    ],
+    [
+     "retreat",
+     "verify"
+    ],
+    [
+     "placed",
+     "END"
+    ],
+    [
+     "not_placed",
+     "END"
+    ]
+   ],
+   "conditional_edges": {
+    "verify": {
+     "router_field": "route",
+     "mapping": {
+      "placed": "placed",
+      "not_placed": "not_placed"
+     }
+    }
+   },
+   "outputs": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed",
+     "not_placed"
+    ]
+   },
+   "on_error": "blocked"
+  }
+ }
+}

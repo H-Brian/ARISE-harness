@@ -1,0 +1,390 @@
+{
+ "version": 3,
+ "nodes": {
+  "locate_hook": {
+   "type": "subgraph",
+   "ref": "locate_hook"
+  },
+  "locate_scissors": {
+   "type": "subgraph",
+   "ref": "locate_scissors"
+  },
+  "grasp_scissors": {
+   "type": "subgraph",
+   "ref": "grasp_scissors",
+   "inputs": {
+    "grasp_pose": {
+     "$ref": "locate_scissors.grasp_pose"
+    },
+    "up": {
+     "$ref": "locate_scissors.up"
+    }
+   }
+  },
+  "hang": {
+   "type": "subgraph",
+   "ref": "hang",
+   "inputs": {
+    "hook": {
+     "$ref": "locate_hook.hook"
+    },
+    "scissors": {
+     "$ref": "locate_scissors.scissors"
+    },
+    "ee_at_grasp": {
+     "$ref": "grasp_scissors.ee_at_grasp"
+    },
+    "up": {
+     "$ref": "locate_scissors.up"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "failed": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "locate_hook"
+  ]
+ ],
+ "conditional_edges": {
+  "locate_hook": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "locate_scissors",
+    "failed": "failed"
+   }
+  },
+  "locate_scissors": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp_scissors",
+    "failed": "failed"
+   }
+  },
+  "grasp_scissors": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "hang",
+    "failed": "failed"
+   }
+  },
+  "hang": {
+   "router_field": "exit",
+   "mapping": {
+    "released": "done",
+    "failed": "failed"
+   }
+  }
+ },
+ "subgraphs": {
+  "locate_hook": {
+   "skill": "scissor-hang-locate-hook",
+   "inputs": {},
+   "nodes": {
+    "obs0": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "look": {
+     "type": "script",
+     "script": "scripts/point_camera.py",
+     "inputs": {
+      "target": [
+       0.45,
+       -0.285,
+       0.25
+      ],
+      "camera_name": "left_wrist",
+      "arm_id": 0,
+      "observation": {
+       "$ref": "obs0"
+      },
+      "direction": [
+       -1.0,
+       0.15,
+       0.5
+      ],
+      "distance": 0.2,
+      "distances": [
+       0.2,
+       0.24,
+       0.28
+      ],
+      "move": true,
+      "max_joint_step_rad": 0.06,
+      "fresh_frame_steps": 2,
+      "max_steps_per_waypoint": 2,
+      "still_chunk": 3
+     }
+    },
+    "perceive": {
+     "type": "script",
+     "script": "scripts/perceive_hook.py",
+     "inputs": {
+      "observation": {
+       "$ref": "look.observation"
+      },
+      "camera_name": "left_wrist",
+      "nominal": [
+       0.45,
+       -0.285,
+       0.27
+      ]
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "obs0"
+    ],
+    [
+     "obs0",
+     "look"
+    ],
+    [
+     "look",
+     "perceive"
+    ],
+    [
+     "perceive",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "hook": {
+     "$ref": "perceive.hook"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "locate_scissors": {
+   "skill": "scissor-hang-locate-scissors",
+   "inputs": {},
+   "nodes": {
+    "obs0": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "look": {
+     "type": "script",
+     "script": "scripts/point_camera.py",
+     "inputs": {
+      "target": [
+       0.29,
+       -0.27,
+       0.0
+      ],
+      "camera_name": "left_wrist",
+      "arm_id": 0,
+      "observation": {
+       "$ref": "obs0"
+      },
+      "direction": [
+       -0.3,
+       0.0,
+       1.0
+      ],
+      "distance": 0.28,
+      "distances": [
+       0.28,
+       0.32,
+       0.36
+      ],
+      "move": true,
+      "max_joint_step_rad": 0.06,
+      "fresh_frame_steps": 2,
+      "max_steps_per_waypoint": 2,
+      "still_chunk": 3
+     }
+    },
+    "perceive": {
+     "type": "script",
+     "script": "scripts/perceive_scissors.py",
+     "inputs": {
+      "observation": {
+       "$ref": "look.observation"
+      },
+      "camera_name": "left_wrist",
+      "grasp_frac": 0.4
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "obs0"
+    ],
+    [
+     "obs0",
+     "look"
+    ],
+    [
+     "look",
+     "perceive"
+    ],
+    [
+     "perceive",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "grasp_pose": {
+     "$ref": "perceive.grasp_pose"
+    },
+    "scissors": {
+     "$ref": "perceive.info"
+    },
+    "up": {
+     "$ref": "perceive.up"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "grasp_scissors": {
+   "skill": "scissor-hang-grasp",
+   "inputs": {
+    "grasp_pose": "Se3Pose",
+    "up": "Vec3"
+   },
+   "nodes": {
+    "grasp": {
+     "type": "script",
+     "script": "scripts/grasp_scissors.py",
+     "inputs": {
+      "grasp_pose": {
+       "$ref": "in.grasp_pose"
+      },
+      "up": {
+       "$ref": "in.up"
+      },
+      "arm_id": 0,
+      "close_settle": 20
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "grasp"
+    ],
+    [
+     "grasp",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "ee_at_grasp": {
+     "$ref": "grasp.ee_at_grasp"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "hang": {
+   "skill": "scissor-hang-thread-loop",
+   "inputs": {
+    "hook": "FunctionalFeature",
+    "scissors": "AttachedObject",
+    "ee_at_grasp": "Se3Pose",
+    "up": "Vec3"
+   },
+   "nodes": {
+    "hang": {
+     "type": "script",
+     "script": "scripts/hang_on_hook.py",
+     "inputs": {
+      "hook": {
+       "$ref": "in.hook"
+      },
+      "scissors": {
+       "$ref": "in.scissors"
+      },
+      "ee_at_grasp": {
+       "$ref": "in.ee_at_grasp"
+      },
+      "up": {
+       "$ref": "in.up"
+      },
+      "arm_id": 0
+     }
+    },
+    "released": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "hang"
+    ],
+    [
+     "hang",
+     "released"
+    ],
+    [
+     "released",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "report": {
+     "$ref": "hang.report"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "released"
+    ]
+   },
+   "on_error": "failed"
+  }
+ }
+}

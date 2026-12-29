@@ -1,0 +1,374 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "bowl_on_plate",
+    "description": "Put the bowl on the plate (vision-only GAP graph)"
+  },
+  "nodes": {
+    "perceive_scene": {
+      "type": "subgraph",
+      "ref": "perceive_scene"
+    },
+    "grasp_bowl": {
+      "type": "subgraph",
+      "ref": "grasp_bowl"
+    },
+    "place_bowl": {
+      "type": "subgraph",
+      "ref": "place_bowl"
+    },
+    "done": {
+      "type": "end",
+      "status": "success"
+    },
+    "abort": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive_scene"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive_scene": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_bowl",
+        "perception_failed": "abort"
+      }
+    },
+    "grasp_bowl": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "place_bowl",
+        "grasp_failed": "abort"
+      }
+    },
+    "place_bowl": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "done",
+        "blocked": "abort"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive_scene": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "bowl_center": {
+          "$ref": "locate.bowl_center"
+        },
+        "bowl_radius": {
+          "$ref": "locate.bowl_radius"
+        },
+        "bowl_top_z": {
+          "$ref": "locate.bowl_top_z"
+        },
+        "table_z": {
+          "$ref": "locate.table_z"
+        },
+        "plate_center": {
+          "$ref": "locate.plate_center"
+        },
+        "plate_floor_z": {
+          "$ref": "locate.plate_floor_z"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "locate": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "observe.cameras"
+            }
+          },
+          "script": "scripts/perceive_scene/locate_bowl_plate.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "locate"
+        ],
+        [
+          "locate",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "perception_failed"
+    },
+    "grasp_bowl": {
+      "skill": "generic",
+      "inputs": {
+        "bowl_center": "Vec3",
+        "bowl_radius": "float",
+        "bowl_top_z": "float",
+        "table_z": "float"
+      },
+      "outputs": {
+        "grasp_offset": {
+          "$ref": "plan.grasp_offset"
+        },
+        "grasp_pose": {
+          "$ref": "plan.grasp_pose"
+        }
+      },
+      "nodes": {
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "bowl_center": {
+              "$ref": "in.bowl_center"
+            },
+            "bowl_radius": {
+              "$ref": "in.bowl_radius"
+            },
+            "bowl_top_z": {
+              "$ref": "in.bowl_top_z"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            }
+          },
+          "script": "scripts/grasp_bowl/plan_rim_grasp.py"
+        },
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 5
+          },
+          "tool": "robot.open_gripper"
+        },
+        "align": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.pregrasp_pose"
+            },
+            "max_steps": 80,
+            "tolerance": 0.02,
+            "max_err_m": 0.03
+          },
+          "script": "scripts/grasp_bowl/move_to.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.grasp_pose"
+            },
+            "max_steps": 50,
+            "tolerance": 0.01,
+            "max_err_m": 0.015
+          },
+          "script": "scripts/grasp_bowl/move_to.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 20
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "lift_m": 0.05,
+            "max_steps": 40
+          },
+          "script": "scripts/grasp_bowl/lift.py"
+        },
+        "observe_grip": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan"
+        ],
+        [
+          "plan",
+          "open"
+        ],
+        [
+          "open",
+          "align"
+        ],
+        [
+          "align",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "observe_grip"
+        ],
+        [
+          "observe_grip",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "grasp_failed"
+    },
+    "place_bowl": {
+      "skill": "generic",
+      "inputs": {
+        "plate_center": "Vec3",
+        "plate_floor_z": "float",
+        "grasp_offset": "Vec3",
+        "table_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "plate_center": {
+              "$ref": "in.plate_center"
+            },
+            "plate_floor_z": {
+              "$ref": "in.plate_floor_z"
+            },
+            "grasp_offset": {
+              "$ref": "in.grasp_offset"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            }
+          },
+          "script": "scripts/place_bowl/plan_place.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.above_pose"
+            },
+            "max_steps": 80,
+            "tolerance": 0.02,
+            "max_err_m": 0.04
+          },
+          "script": "scripts/place_bowl/move_to.py"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.place_pose"
+            },
+            "max_steps": 50,
+            "tolerance": 0.015,
+            "max_err_m": 0.03
+          },
+          "script": "scripts/place_bowl/move_to.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 10
+          },
+          "tool": "robot.open_gripper"
+        },
+        "retreat": {
+          "type": "script",
+          "inputs": {
+            "lift_m": 0.08,
+            "max_steps": 30
+          },
+          "script": "scripts/place_bowl/lift.py"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan"
+        ],
+        [
+          "plan",
+          "carry"
+        ],
+        [
+          "carry",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "retreat"
+        ],
+        [
+          "retreat",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    }
+  }
+}

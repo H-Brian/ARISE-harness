@@ -1,0 +1,397 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "bowl_center_to_plate",
+    "description": "Pick up the black bowl from table center and place it on the plate."
+  },
+  "nodes": {
+    "perceive": {
+      "type": "subgraph",
+      "ref": "perceive"
+    },
+    "grasp_bowl": {
+      "type": "subgraph",
+      "inputs": {
+        "bowl_obb": {
+          "$ref": "perceive.bowl_obb"
+        }
+      },
+      "ref": "grasp_bowl"
+    },
+    "place_bowl": {
+      "type": "subgraph",
+      "inputs": {
+        "plate_obb": {
+          "$ref": "perceive.plate_obb"
+        },
+        "bowl_offset": {
+          "$ref": "grasp_bowl.bowl_offset"
+        },
+        "grasp_pose": {
+          "$ref": "grasp_bowl.grasp_pose"
+        },
+        "support_z": {
+          "$ref": "grasp_bowl.support_z"
+        }
+      },
+      "ref": "place_bowl"
+    },
+    "success": {
+      "type": "end",
+      "status": "success"
+    },
+    "failure": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "grasp_bowl",
+        "not_found": "failure"
+      }
+    },
+    "grasp_bowl": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "place_bowl",
+        "failed": "failure"
+      }
+    },
+    "place_bowl": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "success",
+        "blocked": "failure"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "bowl_obb": {
+          "$ref": "perceive_bowl.obb"
+        },
+        "plate_obb": {
+          "$ref": "perceive_plate.obb"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "perceive_bowl": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "observe.cameras"
+            },
+            "camera_name": "agentview",
+            "min_height_m": 0.015,
+            "max_height_m": 0.08,
+            "roi_center": [
+              0.585,
+              0.0,
+              0.0
+            ],
+            "roi_radius_m": 0.08
+          },
+          "script": "scripts/perceive/perceive_by_height.py"
+        },
+        "perceive_plate": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "observe.cameras"
+            },
+            "camera_name": "agentview",
+            "min_height_m": 0.006,
+            "max_height_m": 0.03,
+            "roi_center": [
+              0.735,
+              0.158,
+              0.0
+            ],
+            "roi_radius_m": 0.11
+          },
+          "script": "scripts/perceive/perceive_by_height.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "perceive_bowl"
+        ],
+        [
+          "perceive_bowl",
+          "perceive_plate"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {
+        "perceive_plate": {
+          "router_field": "route",
+          "mapping": {
+            "found": "found"
+          }
+        }
+      },
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "grasp_bowl": {
+      "skill": "generic",
+      "inputs": {
+        "bowl_obb": "OrientedBoundingBox"
+      },
+      "outputs": {
+        "bowl_offset": {
+          "$ref": "plan.bowl_offset"
+        },
+        "grasp_pose": {
+          "$ref": "plan.grasp_pose"
+        },
+        "support_z": {
+          "$ref": "plan.support_z"
+        }
+      },
+      "nodes": {
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "bowl_obb": {
+              "$ref": "in.bowl_obb"
+            }
+          },
+          "script": "scripts/grasp_bowl/plan_rim_grasp.py"
+        },
+        "pregrasp": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.pregrasp_pose"
+            },
+            "tolerance": 0.01
+          },
+          "script": "scripts/grasp_bowl/move_checked.py"
+        },
+        "preshape": {
+          "type": "tool",
+          "inputs": {
+            "fraction": 0.55,
+            "settle_steps": 0
+          },
+          "tool": "robot.set_grip"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.grasp_pose"
+            },
+            "tolerance": 0.004,
+            "accept_m": 0.008
+          },
+          "script": "scripts/grasp_bowl/move_checked.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 12
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.lift_pose"
+            },
+            "tolerance": 0.01,
+            "accept_m": 0.03
+          },
+          "script": "scripts/grasp_bowl/move_checked.py"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan"
+        ],
+        [
+          "plan",
+          "pregrasp"
+        ],
+        [
+          "pregrasp",
+          "preshape"
+        ],
+        [
+          "preshape",
+          "descend"
+        ],
+        [
+          "descend",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_bowl": {
+      "skill": "generic",
+      "inputs": {
+        "plate_obb": "OrientedBoundingBox",
+        "bowl_offset": "Vec3",
+        "grasp_pose": "Se3Pose",
+        "support_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "plate_obb": {
+              "$ref": "in.plate_obb"
+            },
+            "bowl_offset": {
+              "$ref": "in.bowl_offset"
+            },
+            "grasp_pose": {
+              "$ref": "in.grasp_pose"
+            },
+            "support_z": {
+              "$ref": "in.support_z"
+            }
+          },
+          "script": "scripts/place_bowl/plan_place.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.carry_pose"
+            },
+            "tolerance": 0.01,
+            "accept_m": 0.02
+          },
+          "script": "scripts/place_bowl/move_checked.py"
+        },
+        "lower": {
+          "type": "script",
+          "inputs": {
+            "pose": {
+              "$ref": "plan.lower_pose"
+            },
+            "tolerance": 0.004,
+            "accept_m": 0.015,
+            "accept_z_above_m": 0.03
+          },
+          "script": "scripts/place_bowl/move_checked.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 8
+          },
+          "tool": "robot.open_gripper"
+        },
+        "settle": {
+          "type": "tool",
+          "inputs": {
+            "steps": 6
+          },
+          "tool": "robot.wait_steps"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan"
+        ],
+        [
+          "plan",
+          "carry"
+        ],
+        [
+          "carry",
+          "lower"
+        ],
+        [
+          "lower",
+          "release"
+        ],
+        [
+          "release",
+          "settle"
+        ],
+        [
+          "settle",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    }
+  }
+}

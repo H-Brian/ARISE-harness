@@ -1,0 +1,72 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "env_name": "move_pillbottle_pad",
+    "objects": [
+      "pill bottle (080_pillbottle, one of 5 models, upright)",
+      "blue pad (thin static box, 8 x 8 cm)"
+    ],
+    "randomized": [
+      "pill bottle model and position",
+      "pad position"
+    ],
+    "reset_text": "The pill bottle starts upright (no rotation randomization) at x in [-0.25, -0.05] or [0.05, 0.25], y in [-0.1, 0.1]; the blue pad lies on the same side (x in [0.05, 0.25] on the bottle's side, y in [-0.2, 0.1]), at least 10 cm from the bottle. Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/move_pillbottle_pad_gapdev.json",
+      "final": "{bench_root}/splits/move_pillbottle_pad_gapfinal.json"
+    },
+    "success_text": "The pill bottle's origin must be within 3 cm in x and in y of the pad's centre and resting at table height (its origin z within 5 mm of 0.741 m, i.e. standing on the pad, not held or tipped); both grippers open.",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 400,
+        "num_trials": 200,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 400,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "End with the pill bottle standing on the blue pad, near its centre, with both grippers open, so that the task's native success check holds when the graph finishes, within 400 recorded frames.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_move_pillbottle_pad",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's move_pillbottle_pad task: move the pill bottle onto the blue pad.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (pillbottle, pad) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

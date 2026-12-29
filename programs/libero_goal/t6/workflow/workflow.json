@@ -1,0 +1,508 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "cream_cheese_in_bowl",
+  "description": "Put the cream cheese in the bowl (vision-only)."
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive"
+  },
+  "grasp": {
+   "type": "subgraph",
+   "ref": "grasp"
+  },
+  "place": {
+   "type": "subgraph",
+   "ref": "place"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp",
+    "not_found": "abort"
+   }
+  },
+  "grasp": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place",
+    "failed": "abort"
+   }
+  },
+  "place": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "blocked": "abort"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive": {
+   "skill": "perceiving-objects-by-height",
+   "inputs": {},
+   "nodes": {
+    "observe": {
+     "type": "script",
+     "script": "scripts/perceive/observe.py"
+    },
+    "support": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_support.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe.observation"
+      },
+      "camera_name": "robot0_eye_in_hand"
+     }
+    },
+    "survey": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe.observation"
+      },
+      "camera_name": "robot0_eye_in_hand",
+      "plane_point": {
+       "$ref": "support.plane_point"
+      },
+      "plane_normal": {
+       "$ref": "support.plane_normal"
+      },
+      "min_height_m": 0.006,
+      "max_height_m": 0.25
+     }
+    },
+    "survey_tall": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe.observation"
+      },
+      "camera_name": "robot0_eye_in_hand",
+      "plane_point": {
+       "$ref": "support.plane_point"
+      },
+      "plane_normal": {
+       "$ref": "support.plane_normal"
+      },
+      "min_height_m": 0.026,
+      "max_height_m": 0.25
+     }
+    },
+    "select": {
+     "type": "script",
+     "script": "scripts/perceive/select_targets.py",
+     "inputs": {
+      "candidates": {
+       "$ref": "survey.candidates"
+      },
+      "tall_candidates": {
+       "$ref": "survey_tall.candidates"
+      }
+     }
+    },
+    "find_cheese": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe.observation"
+      },
+      "camera_name": "robot0_eye_in_hand",
+      "plane_point": {
+       "$ref": "support.plane_point"
+      },
+      "plane_normal": {
+       "$ref": "support.plane_normal"
+      },
+      "min_height_m": 0.006,
+      "max_height_m": 0.06,
+      "roi_center": {
+       "$ref": "select.cheese_center"
+      },
+      "roi_radius_m": 0.07,
+      "select": "nearest",
+      "near": {
+       "$ref": "select.cheese_center"
+      }
+     }
+    },
+    "find_bowl": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe.observation"
+      },
+      "camera_name": "robot0_eye_in_hand",
+      "plane_point": {
+       "$ref": "support.plane_point"
+      },
+      "plane_normal": {
+       "$ref": "support.plane_normal"
+      },
+      "min_height_m": 0.026,
+      "max_height_m": 0.1,
+      "roi_center": {
+       "$ref": "select.bowl_center"
+      },
+      "roi_radius_m": 0.08,
+      "select": "nearest",
+      "near": {
+       "$ref": "select.bowl_center"
+      }
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "support"
+    ],
+    [
+     "support",
+     "survey"
+    ],
+    [
+     "survey",
+     "survey_tall"
+    ],
+    [
+     "survey_tall",
+     "select"
+    ],
+    [
+     "select",
+     "find_cheese"
+    ],
+    [
+     "find_cheese",
+     "find_bowl"
+    ],
+    [
+     "find_bowl",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "cheese_obb": {
+     "$ref": "find_cheese.obb"
+    },
+    "cheese_mask": {
+     "$ref": "find_cheese.mask"
+    },
+    "bowl_obb": {
+     "$ref": "find_bowl.obb"
+    },
+    "bowl_mask": {
+     "$ref": "find_bowl.mask"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "grasp": {
+   "skill": "grasping-direct-ik",
+   "inputs": {
+    "cheese_obb": "OrientedBoundingBox"
+   },
+   "nodes": {
+    "plan": {
+     "type": "script",
+     "script": "scripts/grasp/plan_grasp.py",
+     "inputs": {
+      "target_obb": {
+       "$ref": "in.cheese_obb"
+      }
+     }
+    },
+    "open": {
+     "type": "script",
+     "script": "scripts/grasp/open_jaws.py",
+     "inputs": {
+      "jaw_width_m": {
+       "$ref": "plan.jaw_width_m"
+      }
+     }
+    },
+    "align": {
+     "type": "script",
+     "script": "scripts/grasp/compute_align_pose.py",
+     "inputs": {
+      "grasp_pose": {
+       "$ref": "plan.grasp_pose"
+      },
+      "target_obb": {
+       "$ref": "in.cheese_obb"
+      },
+      "clearance": 0.12
+     }
+    },
+    "rotate_align": {
+     "type": "script",
+     "script": "scripts/grasp/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "align.align_pose"
+      },
+      "tol_m": 0.02
+     }
+    },
+    "descend": {
+     "type": "script",
+     "script": "scripts/grasp/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.grasp_pose"
+      },
+      "cartesian": true,
+      "tol_m": 0.015
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "settle_steps": 15
+     }
+    },
+    "lift": {
+     "type": "script",
+     "script": "scripts/grasp/lift_check.py",
+     "inputs": {
+      "lift_m": 0.13
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan"
+    ],
+    [
+     "plan",
+     "open"
+    ],
+    [
+     "open",
+     "align"
+    ],
+    [
+     "align",
+     "rotate_align"
+    ],
+    [
+     "rotate_align",
+     "descend"
+    ],
+    [
+     "descend",
+     "close"
+    ],
+    [
+     "close",
+     "lift"
+    ],
+    [
+     "lift",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "grasp_pose": {
+     "$ref": "plan.grasp_pose"
+    },
+    "lifted_pose": {
+     "$ref": "lift.lifted_pose"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place": {
+   "skill": "transporting-objects",
+   "inputs": {
+    "bowl_obb": "OrientedBoundingBox"
+   },
+   "nodes": {
+    "observe": {
+     "type": "script",
+     "script": "scripts/place/observe.py"
+    },
+    "support": {
+     "type": "script",
+     "script": "scripts/place/perceive_support.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe.observation"
+      },
+      "camera_name": "agentview"
+     }
+    },
+    "find_bowl": {
+     "type": "script",
+     "script": "scripts/place/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe.observation"
+      },
+      "camera_name": "agentview",
+      "plane_point": {
+       "$ref": "support.plane_point"
+      },
+      "plane_normal": {
+       "$ref": "support.plane_normal"
+      },
+      "min_height_m": 0.026,
+      "max_height_m": 0.09,
+      "roi_center": {
+       "$ref": "in.bowl_obb.center"
+      },
+      "roi_radius_m": 0.095,
+      "select": "nearest",
+      "near": {
+       "$ref": "in.bowl_obb.center"
+      }
+     }
+    },
+    "choose": {
+     "type": "script",
+     "script": "scripts/place/choose_bowl.py",
+     "inputs": {
+      "first_obb": {
+       "$ref": "in.bowl_obb"
+      },
+      "route": {
+       "$ref": "find_bowl.route"
+      },
+      "fresh_obb": {
+       "$ref": "find_bowl.obb"
+      },
+      "length_m": {
+       "$ref": "find_bowl.length_m"
+      },
+      "width_m": {
+       "$ref": "find_bowl.width_m"
+      }
+     }
+    },
+    "transport": {
+     "type": "script",
+     "script": "scripts/place/transport_descend.py",
+     "inputs": {
+      "bowl_obb": {
+       "$ref": "choose.bowl_obb"
+      }
+     }
+    },
+    "release": {
+     "type": "script",
+     "script": "scripts/place/place_release.py",
+     "inputs": {
+      "place_position": {
+       "$ref": "transport.place_position"
+      }
+     }
+    },
+    "placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "support"
+    ],
+    [
+     "support",
+     "find_bowl"
+    ],
+    [
+     "find_bowl",
+     "choose"
+    ],
+    [
+     "choose",
+     "transport"
+    ],
+    [
+     "transport",
+     "release"
+    ],
+    [
+     "release",
+     "placed"
+    ],
+    [
+     "placed",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "place_position": {
+     "$ref": "transport.place_position"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "blocked"
+  }
+ }
+}

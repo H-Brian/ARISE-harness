@@ -1,0 +1,72 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "env_name": "stamp_seal",
+    "objects": [
+      "seal (100_seal stamp, one of 5 models, upright)",
+      "target square (visual-only coloured square 7 x 7 cm on the table, one of 23 colours; it has no collision)"
+    ],
+    "randomized": [
+      "seal model and position",
+      "target position and colour"
+    ],
+    "reset_text": "The seal starts upright (no rotation randomization) at x in [-0.25, -0.05] or [0.05, 0.25], y in [-0.05, 0.05]; the target square lies on the same side (x in [0.05, 0.25] on the seal's side, y in [-0.05, 0.1]), at least 10 cm from the seal, in a random colour. Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/stamp_seal_gapdev.json",
+      "final": "{bench_root}/splits/stamp_seal_gapfinal.json"
+    },
+    "success_text": "The seal's origin must be within 1 cm in x and in y of the target square's centre; both grippers open.",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 400,
+        "num_trials": 200,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 400,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "End with the seal standing on the coloured target square, centred on it, with both grippers open, so that the task's native success check holds when the graph finishes, within 400 recorded frames.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_stamp_seal",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's stamp_seal task: pick up the seal and stamp it on the coloured target square.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (seal, target = the square) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

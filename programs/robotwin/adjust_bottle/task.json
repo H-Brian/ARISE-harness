@@ -1,0 +1,70 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "env_name": "adjust_bottle",
+    "objects": [
+      "bottle (001_bottle, one of 2 models (13, 16), about 25 cm long, lying on its side along x with its head towards the table centre)"
+    ],
+    "randomized": [
+      "bottle model, side (left/right, which sets its heading), position and rotation about the vertical"
+    ],
+    "reset_text": "The bottle lies on its side at x in [-0.12, -0.08] (head pointing to +x) or [0.08, 0.12] (head pointing to -x), y in [-0.13, -0.08], rotated up to 0.4 rad about the vertical; one of 2 bottle models. Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/adjust_bottle_gapdev.json",
+      "final": "{bench_root}/splits/adjust_bottle_gapfinal.json"
+    },
+    "success_text": "The bottle's functional point (its centre) must be higher than 0.9 m (the table top is at about 0.74 m) and outside x = -0.15 on the left if the bottle started on the left (x < 0), outside x = +0.15 on the right if it started on the right. Nothing else is checked (grippers may stay closed; RoboTwin's expert grasps it with the arm on its side and carries it head-up to x = -/+0.25, y = -0.12, z = 0.95).",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 400,
+        "num_trials": 200,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 400,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "End with the bottle lifted off the table and held out to the side of the arm that picked it up, its centre above 0.9 m, so that the task's native success check holds when the graph finishes, within 400 recorded frames.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_adjust_bottle",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's adjust_bottle task: pick up the bottle lying on the table with the arm on its side and lift it head-up.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (bottle) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

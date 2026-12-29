@@ -1,0 +1,458 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "turn_on_stove",
+    "description": "Turn on the stove: find the knob in the scene camera, grip its fin, twist it CCW, and confirm the turn with the wrist camera (one retry from the measured heading)."
+  },
+  "nodes": {
+    "locate_knob": {
+      "type": "subgraph",
+      "ref": "locate_knob"
+    },
+    "turn_knob": {
+      "type": "subgraph",
+      "inputs": {
+        "knob_center": {
+          "$ref": "locate_knob.knob_center"
+        },
+        "table_z": {
+          "$ref": "locate_knob.table_z"
+        },
+        "fin_yaw_deg": {
+          "$ref": "locate_knob.fin_yaw_deg"
+        }
+      },
+      "ref": "turn_knob"
+    },
+    "verify_turn": {
+      "type": "subgraph",
+      "inputs": {
+        "knob_center": {
+          "$ref": "locate_knob.knob_center"
+        },
+        "table_z": {
+          "$ref": "locate_knob.table_z"
+        },
+        "yaw_before_deg": {
+          "$ref": "locate_knob.fin_yaw_deg"
+        }
+      },
+      "ref": "verify_turn"
+    },
+    "turn_retry": {
+      "type": "subgraph",
+      "inputs": {
+        "knob_center": {
+          "$ref": "locate_knob.knob_center"
+        },
+        "table_z": {
+          "$ref": "locate_knob.table_z"
+        },
+        "fin_yaw_deg": {
+          "$ref": "verify_turn.fin_yaw_deg"
+        }
+      },
+      "ref": "turn_knob"
+    },
+    "verify_retry": {
+      "type": "subgraph",
+      "inputs": {
+        "knob_center": {
+          "$ref": "locate_knob.knob_center"
+        },
+        "table_z": {
+          "$ref": "locate_knob.table_z"
+        },
+        "yaw_before_deg": {
+          "$ref": "locate_knob.fin_yaw_deg"
+        }
+      },
+      "ref": "verify_turn"
+    },
+    "success": {
+      "type": "end",
+      "status": "success"
+    },
+    "failure": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "locate_knob"
+    ]
+  ],
+  "conditional_edges": {
+    "locate_knob": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "turn_knob",
+        "not_found": "failure"
+      }
+    },
+    "turn_knob": {
+      "router_field": "exit",
+      "mapping": {
+        "twisted": "verify_turn",
+        "failed": "failure"
+      }
+    },
+    "verify_turn": {
+      "router_field": "exit",
+      "mapping": {
+        "turned": "success",
+        "not_turned": "turn_retry",
+        "unverified": "failure"
+      }
+    },
+    "turn_retry": {
+      "router_field": "exit",
+      "mapping": {
+        "twisted": "verify_retry",
+        "failed": "failure"
+      }
+    },
+    "verify_retry": {
+      "router_field": "exit",
+      "mapping": {
+        "turned": "success",
+        "not_turned": "failure",
+        "unverified": "failure"
+      }
+    }
+  },
+  "subgraphs": {
+    "locate_knob": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "knob_center": {
+          "$ref": "perceive.knob_center"
+        },
+        "table_z": {
+          "$ref": "perceive.table_z"
+        },
+        "fin_yaw_deg": {
+          "$ref": "perceive.fin_yaw_deg"
+        },
+        "fin_top_z": {
+          "$ref": "perceive.fin_top_z"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "perceive": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "observe.cameras"
+            },
+            "camera_name": "agentview"
+          },
+          "script": "scripts/locate_knob/perceive_knob.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "perceive"
+        ],
+        [
+          "perceive",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "turn_knob": {
+      "skill": "generic",
+      "inputs": {
+        "knob_center": "Vec3",
+        "table_z": "float",
+        "fin_yaw_deg": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "preopen": {
+          "type": "tool",
+          "inputs": {
+            "fraction": 0.6,
+            "settle_steps": 2
+          },
+          "tool": "robot.set_grip"
+        },
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "fin_yaw_deg": {
+              "$ref": "in.fin_yaw_deg"
+            },
+            "twist_deg": 80.0
+          },
+          "script": "scripts/turn_knob/plan_grasp.py"
+        },
+        "above": {
+          "type": "script",
+          "inputs": {
+            "knob_center": {
+              "$ref": "in.knob_center"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "grasp_yaw_deg": {
+              "$ref": "plan.grasp_yaw_deg"
+            },
+            "tip_height_m": 0.1,
+            "yaw_deg": 0.0
+          },
+          "script": "scripts/turn_knob/move_hand.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "knob_center": {
+              "$ref": "in.knob_center"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "grasp_yaw_deg": {
+              "$ref": "plan.grasp_yaw_deg"
+            },
+            "tip_height_m": 0.045,
+            "yaw_deg": 0.0,
+            "cartesian": true,
+            "tolerate_stall": true
+          },
+          "script": "scripts/turn_knob/move_hand.py"
+        },
+        "grip": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 8
+          },
+          "tool": "robot.close_gripper"
+        },
+        "twist": {
+          "type": "script",
+          "inputs": {
+            "knob_center": {
+              "$ref": "in.knob_center"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "grasp_yaw_deg": {
+              "$ref": "plan.grasp_yaw_deg"
+            },
+            "tip_height_m": 0.045,
+            "yaw_deg": 80.0,
+            "tolerate_stall": true
+          },
+          "script": "scripts/turn_knob/move_hand.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 4
+          },
+          "tool": "robot.open_gripper"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "knob_center": {
+              "$ref": "in.knob_center"
+            },
+            "table_z": {
+              "$ref": "in.table_z"
+            },
+            "grasp_yaw_deg": {
+              "$ref": "plan.grasp_yaw_deg"
+            },
+            "tip_height_m": 0.15,
+            "yaw_deg": 80.0,
+            "tolerate_stall": true
+          },
+          "script": "scripts/turn_knob/move_hand.py"
+        },
+        "twisted": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan"
+        ],
+        [
+          "plan",
+          "preopen"
+        ],
+        [
+          "preopen",
+          "above"
+        ],
+        [
+          "above",
+          "descend"
+        ],
+        [
+          "descend",
+          "grip"
+        ],
+        [
+          "grip",
+          "twist"
+        ],
+        [
+          "twist",
+          "release"
+        ],
+        [
+          "release",
+          "lift"
+        ],
+        [
+          "lift",
+          "twisted"
+        ],
+        [
+          "twisted",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "twisted"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "verify_turn": {
+      "skill": "generic",
+      "inputs": {
+        "knob_center": "Vec3",
+        "table_z": "float",
+        "yaw_before_deg": "float"
+      },
+      "outputs": {
+        "fin_yaw_deg": {
+          "$ref": "judge.fin_yaw_deg"
+        },
+        "turned_deg": {
+          "$ref": "judge.turned_deg"
+        }
+      },
+      "nodes": {
+        "settle": {
+          "type": "tool",
+          "inputs": {
+            "steps": 3
+          },
+          "tool": "robot.wait_steps"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "measure": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "observe.cameras"
+            },
+            "camera_name": "robot0_eye_in_hand",
+            "near": {
+              "$ref": "in.knob_center"
+            },
+            "near_radius_m": 0.07,
+            "table_z_known": {
+              "$ref": "in.table_z"
+            },
+            "max_height_m": 0.09,
+            "roi_min": [
+              -1.0,
+              -1.0
+            ],
+            "roi_max": [
+              2.0,
+              2.0
+            ]
+          },
+          "script": "scripts/verify_turn/measure_fin.py"
+        },
+        "judge": {
+          "type": "script",
+          "inputs": {
+            "yaw_before_deg": {
+              "$ref": "in.yaw_before_deg"
+            },
+            "yaw_now_deg": {
+              "$ref": "measure.fin_yaw_deg"
+            },
+            "min_turn_deg": 40.0
+          },
+          "script": "scripts/verify_turn/judge.py"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "settle"
+        ],
+        [
+          "settle",
+          "observe"
+        ],
+        [
+          "observe",
+          "measure"
+        ],
+        [
+          "measure",
+          "judge"
+        ],
+        [
+          "judge",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": "route",
+        "success_values": [
+          "turned",
+          "not_turned"
+        ]
+      },
+      "on_error": "unverified"
+    }
+  }
+}

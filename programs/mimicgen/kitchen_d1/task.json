@@ -1,0 +1,116 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robosuite.mimicgen_tasks.kitchen:KitchenBackend",
+    "benchmark": "MimicGen",
+    "cameras": [
+      "agentview",
+      "frontview",
+      "robot0_eye_in_hand"
+    ],
+    "env_args": {
+      "env_kwargs": {
+        "camera_depths": false,
+        "camera_heights": 84,
+        "camera_names": [
+          "agentview",
+          "robot0_eye_in_hand"
+        ],
+        "camera_widths": 84,
+        "control_freq": 20,
+        "controller_configs": {
+          "control_delta": true,
+          "damping": 1,
+          "damping_limits": [
+            0,
+            10
+          ],
+          "impedance_mode": "fixed",
+          "input_max": 1,
+          "input_min": -1,
+          "interpolation": null,
+          "kp": 150,
+          "kp_limits": [
+            0,
+            300
+          ],
+          "orientation_limits": null,
+          "output_max": [
+            0.05,
+            0.05,
+            0.05,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "output_min": [
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.5,
+            -0.5,
+            -0.5
+          ],
+          "position_limits": null,
+          "ramp_ratio": 0.2,
+          "type": "OSC_POSE",
+          "uncouple_pos_ori": true
+        },
+        "has_offscreen_renderer": true,
+        "has_renderer": false,
+        "ignore_done": true,
+        "render_gpu_device_id": 0,
+        "reward_shaping": false,
+        "robots": [
+          "Panda"
+        ],
+        "use_camera_obs": true,
+        "use_object_obs": true
+      },
+      "env_name": "Kitchen_D1",
+      "env_version": "1.4.1",
+      "type": 1
+    },
+    "env_name": "Kitchen_D1"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 800,
+        "num_trials": 200,
+        "seed_start": 7600000
+      },
+      "final": {
+        "horizon": 800,
+        "num_trials": 500,
+        "seed_start": 7750000
+      }
+    }
+  },
+  "goal": "End with the bread in the pot, the pot in the serving region and the stove off, after the pot holding the bread has been on the lit burner at some point, so that the environment's native success predicate holds within 800 control steps.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "agentview",
+      "frontview",
+      "robot0_eye_in_hand"
+    ],
+    "camera_width": 512,
+    "camera_height": 512,
+    "skill_registries": []
+  },
+  "id": "kitchen_d1",
+  "language_description": "Cook a piece of bread in a pot on a stove and serve it with a Panda robot in Kitchen_D1.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "all named MuJoCo bodies, geoms, sites, joints, joint limits, contacts, observations, and task flags"
+  },
+  "schema_version": "agent2policy-task/2"
+}

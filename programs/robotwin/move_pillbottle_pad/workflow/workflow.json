@@ -1,0 +1,462 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "move_pillbottle_pad",
+  "description": "Vision only: head-camera depth finds the bottle (height blob, cap centroid) and the blue pad; the arm on the bottle's side grasps the cap from above, a head-camera look confirms the lift (one re-perception + re-grasp on a miss), the wrist camera re-centres the grasp at the stand-off, then the bottle is lowered onto the pad centre and released."
+ },
+ "subgraphs": {
+  "perceive_scene": {
+   "skill": "perceiving-objects-by-height",
+   "inputs": {},
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation",
+     "inputs": {}
+    },
+    "find_bottle": {
+     "type": "script",
+     "script": "scripts/perceive_scene/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      },
+      "camera_name": "head_camera",
+      "min_height_m": 0.012,
+      "max_height_m": 0.185,
+      "roi_center": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.74
+      },
+      "roi_radius_m": 0.33,
+      "min_points": 60,
+      "select": "largest"
+     }
+    },
+    "refine": {
+     "type": "script",
+     "script": "scripts/perceive_scene/perceive_bottle_and_pad.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      },
+      "bottle_obb": {
+       "$ref": "find_bottle.obb"
+      },
+      "bottle_cloud": {
+       "$ref": "find_bottle.cloud"
+      },
+      "camera_name": "head_camera"
+     }
+    },
+    "exit_found": {
+     "type": "script",
+     "script": "scripts/common/exit.py",
+     "inputs": {
+      "value": "found"
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "find_bottle"
+    ],
+    [
+     "find_bottle",
+     "refine"
+    ],
+    [
+     "refine",
+     "exit_found"
+    ],
+    [
+     "exit_found",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "exit": {
+     "$ref": "exit_found.exit"
+    },
+    "bottle_obb": {
+     "$ref": "refine.bottle_obb"
+    },
+    "pad_obb": {
+     "$ref": "refine.pad_obb"
+    },
+    "arm_id": {
+     "$ref": "refine.arm_id"
+    }
+   },
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "grasp_bottle": {
+   "inputs": {
+    "bottle_obb": "OrientedBoundingBox",
+    "pad_obb": "OrientedBoundingBox",
+    "arm_id": "int"
+   },
+   "nodes": {
+    "plan_grasp": {
+     "type": "script",
+     "script": "scripts/grasp_bottle/plan_grasp.py",
+     "inputs": {
+      "bottle_obb": {
+       "$ref": "in.bottle_obb"
+      },
+      "pad_obb": {
+       "$ref": "in.pad_obb"
+      },
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "forward_drop_y": -0.03,
+      "forward_pitches_deg": [
+       75.0,
+       60.0,
+       90.0
+      ]
+     }
+    },
+    "rotate_align": {
+     "type": "tool",
+     "tool": "robot.go_to_pose",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "pose": {
+       "$ref": "plan_grasp.pregrasp_pose"
+      }
+     }
+    },
+    "look_closer": {
+     "type": "script",
+     "script": "scripts/grasp_bottle/refine_at_hover.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "bottle_obb": {
+       "$ref": "in.bottle_obb"
+      },
+      "grasp_pose": {
+       "$ref": "plan_grasp.grasp_pose"
+      },
+      "grasp_tcp": {
+       "$ref": "plan_grasp.grasp_tcp"
+      }
+     }
+    },
+    "approach": {
+     "type": "tool",
+     "tool": "robot.go_to_pose",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "pose": {
+       "$ref": "look_closer.grasp_pose"
+      }
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      }
+     }
+    },
+    "lift": {
+     "type": "script",
+     "script": "scripts/grasp_bottle/lift.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      }
+     }
+    },
+    "check_lifted": {
+     "type": "script",
+     "script": "scripts/grasp_bottle/check_lifted.py",
+     "inputs": {
+      "bottle_obb": {
+       "$ref": "in.bottle_obb"
+      },
+      "pad_obb": {
+       "$ref": "in.pad_obb"
+      },
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "forward_drop_y": -0.03,
+      "forward_pitches_deg": [
+       75.0,
+       60.0,
+       90.0
+      ]
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "plan_grasp"
+    ],
+    [
+     "plan_grasp",
+     "rotate_align"
+    ],
+    [
+     "rotate_align",
+     "look_closer"
+    ],
+    [
+     "look_closer",
+     "approach"
+    ],
+    [
+     "approach",
+     "close"
+    ],
+    [
+     "close",
+     "lift"
+    ],
+    [
+     "lift",
+     "check_lifted"
+    ],
+    [
+     "check_lifted",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "exit": {
+     "$ref": "check_lifted.exit"
+    },
+    "grasp_tcp_actual": {
+     "$ref": "lift.grasp_tcp_actual"
+    },
+    "grasp_rotation": {
+     "$ref": "lift.grasp_rotation"
+    },
+    "bottle_axis": {
+     "$ref": "look_closer.bottle_axis"
+    }
+   },
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "grasped",
+     "missed"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place_on_pad": {
+   "inputs": {
+    "bottle_obb": "OrientedBoundingBox",
+    "pad_obb": "OrientedBoundingBox",
+    "arm_id": "int",
+    "grasp_tcp_actual": "Vec3",
+    "grasp_rotation": "Quaternion",
+    "bottle_axis": "Vec3"
+   },
+   "nodes": {
+    "compute_drop": {
+     "type": "script",
+     "script": "scripts/place_on_pad/plan_place.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "bottle_obb": {
+       "$ref": "in.bottle_obb"
+      },
+      "pad_obb": {
+       "$ref": "in.pad_obb"
+      },
+      "grasp_tcp_actual": {
+       "$ref": "in.grasp_tcp_actual"
+      },
+      "grasp_rotation": {
+       "$ref": "in.grasp_rotation"
+      },
+      "bottle_axis": {
+       "$ref": "in.bottle_axis"
+      }
+     }
+    },
+    "carry_and_lower": {
+     "type": "script",
+     "script": "scripts/place_on_pad/execute_drop.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      },
+      "candidates": {
+       "$ref": "compute_drop.candidates"
+      }
+     }
+    },
+    "release": {
+     "type": "tool",
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      }
+     }
+    },
+    "retreat": {
+     "type": "script",
+     "script": "scripts/place_on_pad/retreat.py",
+     "inputs": {
+      "arm_id": {
+       "$ref": "in.arm_id"
+      }
+     }
+    },
+    "exit_placed": {
+     "type": "script",
+     "script": "scripts/common/exit.py",
+     "inputs": {
+      "value": "placed"
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "compute_drop"
+    ],
+    [
+     "compute_drop",
+     "carry_and_lower"
+    ],
+    [
+     "carry_and_lower",
+     "release"
+    ],
+    [
+     "release",
+     "retreat"
+    ],
+    [
+     "retreat",
+     "exit_placed"
+    ],
+    [
+     "exit_placed",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "exit": {
+     "$ref": "exit_placed.exit"
+    },
+    "place_tcp": {
+     "$ref": "compute_drop.place_tcp"
+    }
+   },
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "failed"
+  }
+ },
+ "nodes": {
+  "perceive_scene": {
+   "type": "subgraph",
+   "ref": "perceive_scene"
+  },
+  "grasp_bottle": {
+   "type": "subgraph",
+   "ref": "grasp_bottle"
+  },
+  "reperceive_scene": {
+   "type": "subgraph",
+   "ref": "perceive_scene"
+  },
+  "regrasp_bottle": {
+   "type": "subgraph",
+   "ref": "grasp_bottle"
+  },
+  "place_on_pad": {
+   "type": "subgraph",
+   "ref": "place_on_pad"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "failed": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive_scene"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive_scene": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp_bottle",
+    "not_found": "failed"
+   }
+  },
+  "grasp_bottle": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place_on_pad",
+    "missed": "reperceive_scene",
+    "failed": "failed"
+   }
+  },
+  "reperceive_scene": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "regrasp_bottle",
+    "not_found": "failed"
+   }
+  },
+  "regrasp_bottle": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place_on_pad",
+    "missed": "failed",
+    "failed": "failed"
+   }
+  },
+  "place_on_pad": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "failed": "failed"
+   }
+  }
+ }
+}

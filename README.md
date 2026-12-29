@@ -8,8 +8,8 @@ Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutom
 
 <table align="center">
   <tr>
-    <td align="center" width="260"><h3>99.4%</h3>average held-out success</td>
-    <td align="center" width="260"><h3>21 tasks</h3>from 6 benchmarks, in simulation</td>
+    <td align="center" width="260"><h3>99.3%</h3>average held-out success</td>
+    <td align="center" width="260"><h3>54 tasks</h3>from 8 benchmarks, in simulation</td>
     <td align="center" width="260"><h3>500 scenes</h3>held out for every task</td>
   </tr>
 </table>
@@ -48,33 +48,34 @@ What a program sees, the debug reports and the package layout are in [`arise/REA
 
 ## 🧩 Tasks
 
-Held-out success of one program per task, over 500 scenes each.
+**54 tasks, 99.3% average success.** One program per task, 500 held-out scenes each. All the code is in [`programs/`](programs/README.md).
 
-| Benchmark | Task | `--task` | Held-out success |
-|---|---|---|:---:|
-| **LIBERO**<br>`setup/libero.sh` | *LIBERO-Long 0*, both the alphabet soup and the tomato sauce in the basket | `libero/libero10_t0` | **100.0%** |
-|  | *LIBERO-Long 1*, both the cream cheese box and the butter in the basket | `libero/libero10_t1` | **98.4%** |
-|  | *LIBERO-Long 2*, turn on the stove and put the moka pot on it | `libero/libero10_t2` | **100.0%** |
-|  | *LIBERO-Long 3*, black bowl in the bottom drawer, then close it | `libero/libero10_t3` | **99.6%** |
-|  | *LIBERO-Long 4*, two mugs on two plates | `libero/libero10_t4` | **100.0%** |
-|  | *LIBERO-Long 5*, book in the back compartment of the caddy | `libero/libero10_t5` | **100.0%** |
-|  | *LIBERO-Long 6*, mug on the plate, chocolate pudding to its right | `libero/libero10_t6` | **98.4%** |
-|  | *LIBERO-Long 7*, both the alphabet soup and the cream cheese box in the basket | `libero/libero10_t7` | **99.8%** |
-|  | *LIBERO-Long 8*, both moka pots on the stove | `libero/libero10_t8` | **100.0%** |
-|  | *LIBERO-Long 9*, mug in the microwave, then close it | `libero/libero10_t9` | **99.4%** |
-| **MimicGen**<br>`setup/mimicgen.sh` | *MimicGen Coffee* | `mimicgen/mg1_coffee_d1` | **98.6%** |
-|  | *MimicGen Kitchen* | `mimicgen/mg1_kitchen_d1` | **98.2%** |
-|  | *MimicGen Three Piece Assembly* | `mimicgen/mg1_three_piece_assembly_d1` | **98.0%** |
-| **RoboTwin 2.0**<br>`setup/robotwin.sh` | *RoboTwin Click Bell* | `robotwin/click_bell` | **100.0%** |
-|  | *RoboTwin Move Can Pot* | `robotwin/move_can_pot` | **100.0%** |
-|  | *RoboTwin Blocks Ranking Size* | `robotwin/blocks_ranking_size` | **99.6%** |
-|  | *RoboTwin Pick Dual Bottles* | `robotwin/pick_dual_bottles` | **99.2%** |
-|  | *RoboTwin Turn Switch* | `robotwin/turn_switch` | **98.6%** |
-| **ALOHA sim**<br>`setup/aloha.sh` | *ALOHA Insertion* | `aloha/act_insertion` | **100.0%** |
-| **ManiSkill3**<br>`setup/maniskill.sh` | *ManiSkill LiftPegUpright* | `maniskill/lift_peg_upright` | **99.4%** |
-| **SimScale**<br>`setup/yamlab.sh` | *SimScale Put Pot on Cooktop* | `yamlab/put_pot_on_cooktop` | **100.0%** |
+| Benchmark | Tasks | Average held-out success |
+|---|:---:|:---:|
+| [**LIBERO-Long**](programs/README.md#libero-long) | 10 | **99.6%** |
+| [**LIBERO-Goal**](programs/README.md#libero-goal) | 9 | **99.8%** |
+| [**LIBERO-Spatial**](programs/README.md#libero-spatial) | 9 | **98.7%** |
+| [**LIBERO-Object**](programs/README.md#libero-object) | 2 | **100.0%** |
+| [**RoboTwin 2.0**](programs/README.md#robotwin-20) | 11 | **99.3%** |
+| [**MimicGen**](programs/README.md#mimicgen) | 5 | **98.4%** |
+| [**RoboSimStudio**](programs/README.md#robosimstudio) | 3 | **99.9%** |
+| [**ManiSkill3**](programs/README.md#maniskill3) | 2 | **99.0%** |
+| [**ALOHA sim**](programs/README.md#aloha-sim) | 1 | **100.0%** |
+| [**RoboDojo**](programs/README.md#robodojo) | 1 | **99.0%** |
+| [**SimScale**](programs/README.md#simscale) | 1 | **100.0%** |
 
-*robomimic Square* (`robomimic/square`, `setup/robomimic.sh`) is also included. The *DexMimicGen*, *Adroit* and *RoboCasa* tasks are in [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
+### ✅ Verify them yourself
+
+```bash
+bash setup/libero.sh && source envs/libero.env
+$PY scripts/verify.py libero_long/t0 --episodes 20 --workers 4
+```
+
+Reruns the program on its recorded held-out scenes and compares the outcome scene by scene. The simulator setups in this repository cover 46 of the 54 programs.
+
+### ✍️ Write a new one
+
+`envs/<benchmark>/bin/python scripts/write.py --list` lists the tasks that an agent can start from. The *DexMimicGen*, *Adroit* and *RoboCasa* tasks are in [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
 
 ## 📄 License
 

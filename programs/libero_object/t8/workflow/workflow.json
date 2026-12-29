@@ -1,0 +1,393 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "pudding_to_basket",
+    "description": "Pick up the chocolate pudding and place it in the basket (vision-only)."
+  },
+  "nodes": {
+    "perceive_scene": {
+      "type": "subgraph",
+      "ref": "perceive_scene"
+    },
+    "approach_pudding": {
+      "type": "subgraph",
+      "ref": "approach_pudding"
+    },
+    "grasp_pudding": {
+      "type": "subgraph",
+      "ref": "grasp_pudding"
+    },
+    "place_in_basket": {
+      "type": "subgraph",
+      "ref": "place_in_basket"
+    },
+    "done": {
+      "type": "end",
+      "status": "success"
+    },
+    "abort": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "perceive_scene"
+    ]
+  ],
+  "conditional_edges": {
+    "perceive_scene": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "approach_pudding",
+        "not_found": "abort"
+      }
+    },
+    "approach_pudding": {
+      "router_field": "exit",
+      "mapping": {
+        "at_grasp": "grasp_pudding",
+        "failed": "abort"
+      }
+    },
+    "grasp_pudding": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "place_in_basket",
+        "failed": "abort"
+      }
+    },
+    "place_in_basket": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "done",
+        "blocked": "abort"
+      }
+    }
+  },
+  "subgraphs": {
+    "perceive_scene": {
+      "skill": "perceiving-objects-by-height",
+      "inputs": {},
+      "outputs": {
+        "basket_obb": {
+          "$ref": "locate.basket_obb"
+        },
+        "basket_center": {
+          "$ref": "locate.basket_center"
+        },
+        "basket_top_z": {
+          "$ref": "locate.basket_top_z"
+        },
+        "pudding_xy": {
+          "$ref": "locate.pudding_xy"
+        },
+        "pudding_axis_deg": {
+          "$ref": "locate.pudding_axis_deg"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "find_basket": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "camera_name": "agentview",
+            "min_height_m": 0.03,
+            "max_height_m": 0.25,
+            "min_points": 300,
+            "max_footprint_m": 0.3,
+            "select": "largest"
+          },
+          "script": "scripts/perceive_scene/perceive_by_height.py"
+        },
+        "locate": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "observe.cameras"
+            },
+            "basket": {
+              "$ref": "find_basket"
+            }
+          },
+          "script": "scripts/perceive_scene/perceive_scene.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "find_basket"
+        ],
+        [
+          "find_basket",
+          "locate"
+        ],
+        [
+          "locate",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "not_found"
+    },
+    "approach_pudding": {
+      "skill": "generic",
+      "inputs": {
+        "pudding_xy": "Vec3",
+        "pudding_axis_deg": "float"
+      },
+      "outputs": {
+        "target_obb": {
+          "$ref": "refine.target_obb"
+        },
+        "grasp_pose": {
+          "$ref": "refine.grasp_pose"
+        }
+      },
+      "nodes": {
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 4
+          },
+          "tool": "robot.open_gripper"
+        },
+        "hover": {
+          "type": "script",
+          "inputs": {
+            "target_xy": {
+              "$ref": "in.pudding_xy"
+            },
+            "long_axis_deg": {
+              "$ref": "in.pudding_axis_deg"
+            },
+            "hover_z": 0.22,
+            "yaw_ref_deg": -90.0
+          },
+          "script": "scripts/approach_pudding/hover_over_target.py"
+        },
+        "look": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "refine": {
+          "type": "script",
+          "inputs": {
+            "cameras": {
+              "$ref": "look.cameras"
+            },
+            "arms": {
+              "$ref": "look.arms"
+            },
+            "coarse_xy": {
+              "$ref": "in.pudding_xy"
+            },
+            "theta": {
+              "$ref": "hover.theta"
+            },
+            "hover_z": 0.22,
+            "grip_below_top": 0.011
+          },
+          "script": "scripts/approach_pudding/refine_target.py"
+        },
+        "descend": {
+          "type": "script",
+          "inputs": {
+            "grasp_pose": {
+              "$ref": "refine.grasp_pose"
+            },
+            "pre_grasp_pose": {
+              "$ref": "refine.pre_grasp_pose"
+            }
+          },
+          "script": "scripts/approach_pudding/descend_to_grasp.py"
+        },
+        "at_grasp": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "open"
+        ],
+        [
+          "open",
+          "hover"
+        ],
+        [
+          "hover",
+          "look"
+        ],
+        [
+          "look",
+          "refine"
+        ],
+        [
+          "refine",
+          "descend"
+        ],
+        [
+          "descend",
+          "at_grasp"
+        ],
+        [
+          "at_grasp",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "at_grasp"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "grasp_pudding": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "ee_pose_at_grasp": {
+          "$ref": "observe_at_grasp.arms.0.ee_pose"
+        }
+      },
+      "nodes": {
+        "observe_at_grasp": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 20
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "carry_z": 0.3
+          },
+          "script": "scripts/grasp_pudding/lift_held.py"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe_at_grasp"
+        ],
+        [
+          "observe_at_grasp",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_in_basket": {
+      "skill": "generic",
+      "inputs": {
+        "basket_center": "Vec3",
+        "basket_top_z": "float"
+      },
+      "outputs": {},
+      "nodes": {
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "basket_center": {
+              "$ref": "in.basket_center"
+            },
+            "basket_top_z": {
+              "$ref": "in.basket_top_z"
+            }
+          },
+          "script": "scripts/place_in_basket/carry_into_basket.py"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "settle_steps": 15
+          },
+          "tool": "robot.open_gripper"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "carry"
+        ],
+        [
+          "carry",
+          "release"
+        ],
+        [
+          "release",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "blocked"
+    }
+  }
+}

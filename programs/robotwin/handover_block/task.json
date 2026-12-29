@@ -1,0 +1,72 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "env_name": "handover_block",
+    "objects": [
+      "red block (long box 6 x 6 x 20 cm, standing on its end, starts on the left)",
+      "blue pad (static box 10 x 10 x 1 cm, on the right)"
+    ],
+    "randomized": [
+      "block position and rotation about the vertical",
+      "pad position"
+    ],
+    "reset_text": "The block starts standing at x in [-0.25, -0.05], y in [0.0, 0.25], rotated about 22 deg (+-0.2 rad) about the vertical; the pad at x in [0.1, 0.25], y in [0.15, 0.2]. The block starts out of the right arm's easy reach, hence the handover (RoboTwin's expert: left arm grasps and lifts it to the middle, right arm takes it, left releases, right places it). Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/handover_block_gapdev.json",
+      "final": "{bench_root}/splits/handover_block_gapfinal.json"
+    },
+    "success_text": "The centre of the block's bottom face must be within 3 cm in x and in y of the centre of the pad's top face and within 1 cm of it in z (the block stands on the pad); the right gripper open. The left arm is not checked.",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 800,
+        "num_trials": 200,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 800,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "End with the red block standing upright on the blue pad on the right, with the right gripper open, so that the task's native success check holds when the graph finishes, within 800 recorded frames.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_handover_block",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's handover_block task: the left arm picks up the red block and hands it over to the right arm, which places it on the blue pad.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (box = the block, target_box = the pad) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

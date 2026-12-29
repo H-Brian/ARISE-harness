@@ -1,0 +1,74 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "env_name": "blocks_ranking_size",
+    "objects": [
+      "large cube (half size 3.0-3.3 cm, random colour)",
+      "medium cube (half size 2.4-2.7 cm, random colour)",
+      "small cube (half size 1.8-2.1 cm, random colour)"
+    ],
+    "randomized": [
+      "cube sizes within their ranges",
+      "cube colours",
+      "cube positions and rotations about the vertical"
+    ],
+    "reset_text": "Each cube starts at x in [-0.28, 0.28] (|x| >= 0.05), y in [-0.08, 0.05], at least 10 cm from the others, rotated up to 0.75 rad about the vertical; colours are random RGB (the colour does not say which is which: size does). Starting already in the goal arrangement is excluded. Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/blocks_ranking_size_gapdev400.json",
+      "final": "{bench_root}/splits/blocks_ranking_size_gapfinal2.json"
+    },
+    "success_text": "With large, medium and small cube centres L, M, S: L.x < M.x < S.x, |L.x - M.x| < 0.13 and |L.y - M.y| < 0.03, |M.x - S.x| < 0.13 and |M.y - S.y| < 0.03 (metres); both grippers open. (RoboTwin's expert puts them on a line at y in [-0.2, -0.1], large near x = -0.1, medium near x = 0.015, small to the right.)",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 1200,
+        "num_trials": 400,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 1200,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "End with the three cubes in a row along x in front of the robot, largest on the left, then medium, then smallest on the right, with both grippers open, so that the task's native success check holds when the graph finishes, within 1200 recorded frames.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_blocks_ranking_size",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's blocks_ranking_size task: arrange the three blocks in a row from largest to smallest, left to right.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (block1 = large, block2 = medium, block3 = small) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

@@ -1,0 +1,723 @@
+{
+  "version": 3,
+  "meta": {
+    "name": "robotwin_handover_block",
+    "description": "Left arm picks the red block, hands it to the right arm, which stands it on the blue pad."
+  },
+  "nodes": {
+    "locate_scene": {
+      "type": "subgraph",
+      "ref": "locate_scene"
+    },
+    "left_pick": {
+      "type": "subgraph",
+      "ref": "left_pick"
+    },
+    "handover": {
+      "type": "subgraph",
+      "ref": "handover"
+    },
+    "place_on_pad": {
+      "type": "subgraph",
+      "ref": "place_on_pad"
+    },
+    "done": {
+      "type": "end",
+      "status": "success"
+    },
+    "abort": {
+      "type": "end",
+      "status": "failure"
+    }
+  },
+  "edges": [
+    [
+      "START",
+      "locate_scene"
+    ]
+  ],
+  "conditional_edges": {
+    "locate_scene": {
+      "router_field": "exit",
+      "mapping": {
+        "found": "left_pick",
+        "perception_failed": "abort"
+      }
+    },
+    "left_pick": {
+      "router_field": "exit",
+      "mapping": {
+        "grasped": "handover",
+        "failed": "abort"
+      }
+    },
+    "handover": {
+      "router_field": "exit",
+      "mapping": {
+        "handed_over": "place_on_pad",
+        "failed": "abort"
+      }
+    },
+    "place_on_pad": {
+      "router_field": "exit",
+      "mapping": {
+        "placed": "done",
+        "failed": "abort"
+      }
+    }
+  },
+  "subgraphs": {
+    "locate_scene": {
+      "skill": "generic",
+      "inputs": {},
+      "outputs": {
+        "block_obb": {
+          "$ref": "locate.block_obb"
+        },
+        "pad_obb": {
+          "$ref": "locate.pad_obb"
+        }
+      },
+      "nodes": {
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "locate": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            }
+          },
+          "script": "scripts/locate_scene/locate_block_and_pad.py"
+        },
+        "found": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "observe"
+        ],
+        [
+          "observe",
+          "locate"
+        ],
+        [
+          "locate",
+          "found"
+        ],
+        [
+          "found",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "found"
+        ]
+      },
+      "on_error": "perception_failed"
+    },
+    "left_pick": {
+      "skill": "generic",
+      "inputs": {
+        "block_obb": "OrientedBoundingBox"
+      },
+      "outputs": {
+        "left_tcp_in_block": {
+          "$ref": "reach.tcp_in_block"
+        }
+      },
+      "nodes": {
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "block_obb": {
+              "$ref": "in.block_obb"
+            }
+          },
+          "script": "scripts/left_pick/plan_left_grasp.py"
+        },
+        "open": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 0
+          },
+          "tool": "robot.open_gripper"
+        },
+        "reach": {
+          "type": "script",
+          "inputs": {
+            "candidates": {
+              "$ref": "plan.candidates"
+            },
+            "block_obb": {
+              "$ref": "in.block_obb"
+            }
+          },
+          "script": "scripts/left_pick/reach_grasp.py"
+        },
+        "close": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 0
+          },
+          "tool": "robot.close_gripper"
+        },
+        "lift": {
+          "type": "script",
+          "inputs": {
+            "arm_id": 0,
+            "pose": {
+              "$ref": "reach.lift"
+            }
+          },
+          "script": "scripts/left_pick/move_steady.py"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "check": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            }
+          },
+          "script": "scripts/left_pick/check_block_raised.py"
+        },
+        "grasped": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan"
+        ],
+        [
+          "plan",
+          "open"
+        ],
+        [
+          "open",
+          "reach"
+        ],
+        [
+          "reach",
+          "close"
+        ],
+        [
+          "close",
+          "lift"
+        ],
+        [
+          "lift",
+          "observe"
+        ],
+        [
+          "observe",
+          "check"
+        ],
+        [
+          "check",
+          "grasped"
+        ],
+        [
+          "grasped",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "grasped"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "handover": {
+      "skill": "generic",
+      "inputs": {
+        "block_obb": "OrientedBoundingBox",
+        "left_tcp_in_block": "Se3Pose"
+      },
+      "outputs": {
+        "block_pose_at_handover": {
+          "$ref": "measure_held.block_pose"
+        },
+        "right_tcp_at_grasp": {
+          "$ref": "measure_held.right_tcp"
+        }
+      },
+      "nodes": {
+        "plan_present": {
+          "type": "script",
+          "inputs": {
+            "block_obb": {
+              "$ref": "in.block_obb"
+            },
+            "tcp_in_block": {
+              "$ref": "in.left_tcp_in_block"
+            }
+          },
+          "script": "scripts/handover/plan_present.py"
+        },
+        "present": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 0,
+            "pose": {
+              "$ref": "plan_present.present"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "plan_right": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "block_obb": {
+              "$ref": "in.block_obb"
+            },
+            "handover_center": {
+              "$ref": "plan_present.handover_center"
+            },
+            "right_heading": {
+              "$ref": "plan_present.right_heading"
+            },
+            "right_pitch": {
+              "$ref": "plan_present.right_pitch"
+            }
+          },
+          "script": "scripts/handover/plan_right_grasp.py"
+        },
+        "right_open": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 1
+          },
+          "tool": "robot.open_gripper"
+        },
+        "right_standoff": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 1,
+            "pose": {
+              "$ref": "plan_right.pregrasp"
+            }
+          },
+          "tool": "robot.go_to_pose"
+        },
+        "right_approach": {
+          "type": "script",
+          "inputs": {
+            "arm_id": 1,
+            "pose": {
+              "$ref": "plan_right.grasp"
+            },
+            "constraints": [
+              [
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "script": "scripts/handover/move_steady.py"
+        },
+        "right_close": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 1
+          },
+          "tool": "robot.close_gripper"
+        },
+        "right_tcp": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 1
+          },
+          "tool": "robot.get_tcp_pose"
+        },
+        "left_release": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 0
+          },
+          "tool": "robot.open_gripper"
+        },
+        "left_retreat": {
+          "type": "script",
+          "inputs": {
+            "arm_id": 0,
+            "pose": {
+              "$ref": "plan_present.left_retreat"
+            }
+          },
+          "script": "scripts/handover/move_steady.py"
+        },
+        "left_home_pose": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 0
+          },
+          "tool": "robot.describe_arm"
+        },
+        "clear": {
+          "type": "script",
+          "inputs": {
+            "left_home": {
+              "$ref": "left_home_pose.home_ee_pose"
+            },
+            "right_lift": {
+              "$ref": "plan_right.lift"
+            }
+          },
+          "script": "scripts/handover/clear_hands.py"
+        },
+        "observe_held": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "measure_held": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe_held"
+            },
+            "block_obb": {
+              "$ref": "in.block_obb"
+            },
+            "block_pose_before": {
+              "$ref": "plan_right.block_pose"
+            }
+          },
+          "script": "scripts/handover/measure_held.py"
+        },
+        "handed_over": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan_present"
+        ],
+        [
+          "plan_present",
+          "present"
+        ],
+        [
+          "present",
+          "observe"
+        ],
+        [
+          "observe",
+          "plan_right"
+        ],
+        [
+          "plan_right",
+          "right_open"
+        ],
+        [
+          "right_open",
+          "right_standoff"
+        ],
+        [
+          "right_standoff",
+          "right_approach"
+        ],
+        [
+          "right_approach",
+          "right_close"
+        ],
+        [
+          "right_close",
+          "right_tcp"
+        ],
+        [
+          "right_tcp",
+          "left_release"
+        ],
+        [
+          "left_release",
+          "left_retreat"
+        ],
+        [
+          "left_retreat",
+          "left_home_pose"
+        ],
+        [
+          "left_home_pose",
+          "clear"
+        ],
+        [
+          "clear",
+          "observe_held"
+        ],
+        [
+          "observe_held",
+          "measure_held"
+        ],
+        [
+          "measure_held",
+          "handed_over"
+        ],
+        [
+          "handed_over",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "handed_over"
+        ]
+      },
+      "on_error": "failed"
+    },
+    "place_on_pad": {
+      "skill": "generic",
+      "inputs": {
+        "pad_obb": "OrientedBoundingBox",
+        "block_obb": "OrientedBoundingBox",
+        "block_pose_at_handover": "Se3Pose",
+        "right_tcp_at_grasp": "Se3Pose"
+      },
+      "outputs": {},
+      "nodes": {
+        "plan": {
+          "type": "script",
+          "inputs": {
+            "pad_obb": {
+              "$ref": "in.pad_obb"
+            },
+            "block_obb": {
+              "$ref": "in.block_obb"
+            },
+            "block_pose": {
+              "$ref": "in.block_pose_at_handover"
+            },
+            "right_tcp": {
+              "$ref": "in.right_tcp_at_grasp"
+            }
+          },
+          "script": "scripts/place_on_pad/plan_place.py"
+        },
+        "carry": {
+          "type": "script",
+          "inputs": {
+            "arm_id": 1,
+            "pose": {
+              "$ref": "plan.hover"
+            }
+          },
+          "script": "scripts/place_on_pad/move_steady.py"
+        },
+        "settle": {
+          "type": "tool",
+          "inputs": {
+            "frames": 10
+          },
+          "tool": "robot.wait_steps"
+        },
+        "observe": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "refine_near": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe"
+            },
+            "pad_obb": {
+              "$ref": "in.pad_obb"
+            },
+            "block_obb": {
+              "$ref": "in.block_obb"
+            },
+            "tcp_in_block": {
+              "$ref": "plan.tcp_in_block"
+            },
+            "expected_bottom_z": {
+              "$ref": "plan.hover_bottom_z"
+            },
+            "block_yaw": {
+              "$ref": "plan.hover_block_yaw"
+            },
+            "clearance": 0.02,
+            "max_shift": 0.04
+          },
+          "script": "scripts/place_on_pad/refine_set_down.py"
+        },
+        "near": {
+          "type": "script",
+          "inputs": {
+            "arm_id": 1,
+            "pose": {
+              "$ref": "refine_near.target"
+            }
+          },
+          "script": "scripts/place_on_pad/move_steady.py"
+        },
+        "settle_near": {
+          "type": "tool",
+          "inputs": {
+            "frames": 10
+          },
+          "tool": "robot.wait_steps"
+        },
+        "observe_near": {
+          "type": "tool",
+          "tool": "robot.get_observation"
+        },
+        "refine_down": {
+          "type": "script",
+          "inputs": {
+            "observation": {
+              "$ref": "observe_near"
+            },
+            "pad_obb": {
+              "$ref": "in.pad_obb"
+            },
+            "block_obb": {
+              "$ref": "in.block_obb"
+            },
+            "tcp_in_block": {
+              "$ref": "plan.tcp_in_block"
+            },
+            "expected_bottom_z": {
+              "$ref": "refine_near.bottom_z"
+            },
+            "block_yaw": {
+              "$ref": "plan.hover_block_yaw"
+            },
+            "clearance": -0.002,
+            "max_shift": 0.015
+          },
+          "script": "scripts/place_on_pad/refine_set_down.py"
+        },
+        "set_down": {
+          "type": "script",
+          "inputs": {
+            "arm_id": 1,
+            "pose": {
+              "$ref": "refine_down.target"
+            }
+          },
+          "script": "scripts/place_on_pad/move_steady.py"
+        },
+        "seated": {
+          "type": "tool",
+          "inputs": {
+            "frames": 5
+          },
+          "tool": "robot.wait_steps"
+        },
+        "release": {
+          "type": "tool",
+          "inputs": {
+            "arm_id": 1
+          },
+          "tool": "robot.open_gripper"
+        },
+        "placed": {
+          "type": "noop"
+        }
+      },
+      "edges": [
+        [
+          "START",
+          "plan"
+        ],
+        [
+          "plan",
+          "carry"
+        ],
+        [
+          "carry",
+          "settle"
+        ],
+        [
+          "settle",
+          "observe"
+        ],
+        [
+          "observe",
+          "refine_near"
+        ],
+        [
+          "refine_near",
+          "near"
+        ],
+        [
+          "near",
+          "settle_near"
+        ],
+        [
+          "settle_near",
+          "observe_near"
+        ],
+        [
+          "observe_near",
+          "refine_down"
+        ],
+        [
+          "refine_down",
+          "set_down"
+        ],
+        [
+          "set_down",
+          "seated"
+        ],
+        [
+          "seated",
+          "release"
+        ],
+        [
+          "release",
+          "placed"
+        ],
+        [
+          "placed",
+          "END"
+        ]
+      ],
+      "conditional_edges": {},
+      "exit": {
+        "router_field": null,
+        "success_values": [
+          "placed"
+        ]
+      },
+      "on_error": "failed"
+    }
+  }
+}

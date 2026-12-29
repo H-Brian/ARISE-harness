@@ -1,0 +1,2 @@
+{"inputs":{},"outputs":{},"nodes":{"obs":{"type":"tool","tool":"robot.get_observation","inputs":{}},"ok":{"type":"noop"}},
+"edges":[["START","obs"],["obs","ok"],["ok","END"]],"exit":{"router_field":null,"success_values":["ok"]},"on_error":"failed"}

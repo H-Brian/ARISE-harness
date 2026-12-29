@@ -1,0 +1,386 @@
+{
+ "version": 3,
+ "meta": {
+  "task": "fx_liberospatial_t3",
+  "instruction": "Pick up the black bowl on the cookie box and place it on the plate."
+ },
+ "subgraphs": {
+  "perceive_scene": {
+   "skill": "perceiving-objects-by-height",
+   "inputs": {},
+   "outputs": {
+    "bowl_center": {
+     "$ref": "select.bowl_center"
+    },
+    "bowl_top_z": {
+     "$ref": "select.bowl_top_z"
+    },
+    "plate_center": {
+     "$ref": "select.plate_center"
+    },
+    "plate_top_z": {
+     "$ref": "select.plate_top_z"
+    },
+    "surface_z": {
+     "$ref": "select.surface_z"
+    },
+    "bowl_base_z": {
+     "$ref": "select.bowl_base_z"
+    }
+   },
+   "nodes": {
+    "capture": {
+     "type": "script",
+     "script": "scripts/perceive_scene/capture.py",
+     "inputs": {}
+    },
+    "bowl": {
+     "type": "script",
+     "script": "scripts/perceive_scene/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "capture.observation"
+      },
+      "camera_name": "agentview",
+      "min_height_m": 0.04,
+      "max_height_m": 0.09,
+      "max_footprint_m": 0.16
+     }
+    },
+    "plate": {
+     "type": "script",
+     "script": "scripts/perceive_scene/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "capture.observation"
+      },
+      "camera_name": "agentview",
+      "min_height_m": 0.004,
+      "max_height_m": 0.03,
+      "max_footprint_m": 0.18
+     }
+    },
+    "select": {
+     "type": "script",
+     "script": "scripts/perceive_scene/select_targets.py",
+     "inputs": {
+      "bowl": {
+       "$ref": "bowl"
+      },
+      "plate": {
+       "$ref": "plate"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "capture"
+    ],
+    [
+     "capture",
+     "bowl"
+    ],
+    [
+     "bowl",
+     "plate"
+    ],
+    [
+     "plate",
+     "select"
+    ],
+    [
+     "select",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "grasp_bowl": {
+   "inputs": {
+    "bowl_center": "Vec3",
+    "bowl_top_z": "float",
+    "surface_z": "float"
+   },
+   "outputs": {
+    "offset": {
+     "$ref": "approach.offset"
+    },
+    "tcp_z": {
+     "$ref": "approach.tcp_z"
+    }
+   },
+   "nodes": {
+    "approach": {
+     "type": "script",
+     "script": "scripts/grasp_bowl/approach_rim.py",
+     "inputs": {
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "bowl_top_z": {
+       "$ref": "in.bowl_top_z"
+      }
+     }
+    },
+    "close_lift": {
+     "type": "script",
+     "script": "scripts/grasp_bowl/close_and_lift.py",
+     "inputs": {
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "surface_z": {
+       "$ref": "in.surface_z"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "approach"
+    ],
+    [
+     "approach",
+     "close_lift"
+    ],
+    [
+     "close_lift",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "missed"
+  },
+  "place_on_plate": {
+   "inputs": {
+    "plate_center": "Vec3",
+    "plate_top_z": "float",
+    "offset": "Vec3",
+    "tcp_z": "float",
+    "bowl_base_z": "float"
+   },
+   "outputs": {},
+   "nodes": {
+    "carry_lower": {
+     "type": "script",
+     "script": "scripts/place_on_plate/carry_and_lower.py",
+     "inputs": {
+      "plate_center": {
+       "$ref": "in.plate_center"
+      },
+      "plate_top_z": {
+       "$ref": "in.plate_top_z"
+      },
+      "offset": {
+       "$ref": "in.offset"
+      },
+      "tcp_z": {
+       "$ref": "in.tcp_z"
+      },
+      "bowl_base_z": {
+       "$ref": "in.bowl_base_z"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "carry_lower"
+    ],
+    [
+     "carry_lower",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "released"
+    ]
+   },
+   "on_error": "dropped"
+  },
+  "verify_on_plate": {
+   "inputs": {
+    "plate_center": "Vec3"
+   },
+   "outputs": {},
+   "nodes": {
+    "capture": {
+     "type": "script",
+     "script": "scripts/perceive_scene/capture.py",
+     "inputs": {}
+    },
+    "blob": {
+     "type": "script",
+     "script": "scripts/verify_on_plate/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "capture.observation"
+      },
+      "camera_name": "agentview",
+      "min_height_m": 0.03,
+      "max_height_m": 0.1,
+      "max_footprint_m": 0.2,
+      "roi_center": {
+       "$ref": "in.plate_center"
+      },
+      "roi_radius_m": 0.12
+     }
+    },
+    "check": {
+     "type": "script",
+     "script": "scripts/verify_on_plate/check_on_plate.py",
+     "inputs": {
+      "blob": {
+       "$ref": "blob"
+      },
+      "plate_center": {
+       "$ref": "in.plate_center"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "capture"
+    ],
+    [
+     "capture",
+     "blob"
+    ],
+    [
+     "blob",
+     "check"
+    ],
+    [
+     "check",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": "exit",
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "not_placed"
+  }
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive_scene",
+   "inputs": {}
+  },
+  "grasp": {
+   "type": "subgraph",
+   "ref": "grasp_bowl",
+   "inputs": {
+    "bowl_center": {
+     "$ref": "perceive.bowl_center"
+    },
+    "bowl_top_z": {
+     "$ref": "perceive.bowl_top_z"
+    },
+    "surface_z": {
+     "$ref": "perceive.surface_z"
+    }
+   }
+  },
+  "place": {
+   "type": "subgraph",
+   "ref": "place_on_plate",
+   "inputs": {
+    "plate_center": {
+     "$ref": "perceive.plate_center"
+    },
+    "plate_top_z": {
+     "$ref": "perceive.plate_top_z"
+    },
+    "offset": {
+     "$ref": "grasp.offset"
+    },
+    "tcp_z": {
+     "$ref": "grasp.tcp_z"
+    },
+    "bowl_base_z": {
+     "$ref": "perceive.bowl_base_z"
+    }
+   }
+  },
+  "verify": {
+   "type": "subgraph",
+   "ref": "verify_on_plate",
+   "inputs": {
+    "plate_center": {
+     "$ref": "perceive.plate_center"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "failed": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp",
+    "not_found": "failed"
+   }
+  },
+  "grasp": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place",
+    "missed": "failed"
+   }
+  },
+  "place": {
+   "router_field": "exit",
+   "mapping": {
+    "released": "verify",
+    "dropped": "failed"
+   }
+  },
+  "verify": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "not_placed": "failed"
+   }
+  }
+ }
+}

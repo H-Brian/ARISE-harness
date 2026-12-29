@@ -1,0 +1,406 @@
+{
+ "version": 3,
+ "subgraphs": {
+  "scene": {
+   "skill": "custom",
+   "inputs": {},
+   "nodes": {
+    "perceive": {
+     "type": "script",
+     "script": "scripts/perceive_scene/perceive_scene.py",
+     "inputs": {}
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "perceive"
+    ],
+    [
+     "perceive",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "table_z": {
+     "$ref": "perceive.table_z"
+    },
+    "drawer": {
+     "$ref": "perceive.drawer"
+    },
+    "mug": {
+     "$ref": "perceive.mug"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "open_drawer": {
+   "skill": "custom",
+   "inputs": {
+    "drawer": "str",
+    "table_z": "float"
+   },
+   "nodes": {
+    "hook_pull": {
+     "type": "script",
+     "script": "scripts/open_drawer/hook_pull.py",
+     "inputs": {
+      "drawer": {
+       "$ref": "in.drawer"
+      }
+     }
+    },
+    "perceive_open": {
+     "type": "script",
+     "script": "scripts/open_drawer/perceive_open.py",
+     "inputs": {
+      "drawer": {
+       "$ref": "in.drawer"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "hand_opened_m": {
+       "$ref": "hook_pull.opened_m"
+      }
+     }
+    },
+    "opened": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "hook_pull"
+    ],
+    [
+     "hook_pull",
+     "perceive_open"
+    ],
+    [
+     "perceive_open",
+     "opened"
+    ],
+    [
+     "opened",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "opened_m": {
+     "$ref": "perceive_open.opened_m"
+    },
+    "bar_open": {
+     "$ref": "perceive_open.bar_open"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "opened"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "grasp_mug": {
+   "skill": "custom",
+   "inputs": {
+    "mug": "str",
+    "table_z": "float",
+    "drawer": "str"
+   },
+   "nodes": {
+    "grasp": {
+     "type": "script",
+     "script": "scripts/grasp_mug/grasp_mug.py",
+     "inputs": {
+      "mug": {
+       "$ref": "in.mug"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "drawer": {
+       "$ref": "in.drawer"
+      }
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "grasp"
+    ],
+    [
+     "grasp",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "bottom_below_tcp": {
+     "$ref": "grasp.bottom_below_tcp"
+    },
+    "handle_dir": {
+     "$ref": "grasp.handle_dir"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place_mug": {
+   "skill": "custom",
+   "inputs": {
+    "drawer": "str",
+    "bar_open": "Vec3",
+    "opened_m": "float",
+    "bottom_below_tcp": "float",
+    "handle_dir": "Vec3"
+   },
+   "nodes": {
+    "place": {
+     "type": "script",
+     "script": "scripts/place_mug/place_mug.py",
+     "inputs": {
+      "drawer": {
+       "$ref": "in.drawer"
+      },
+      "bar_open": {
+       "$ref": "in.bar_open"
+      },
+      "opened_m": {
+       "$ref": "in.opened_m"
+      },
+      "bottom_below_tcp": {
+       "$ref": "in.bottom_below_tcp"
+      },
+      "handle_dir": {
+       "$ref": "in.handle_dir"
+      }
+     }
+    },
+    "placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "place"
+    ],
+    [
+     "place",
+     "placed"
+    ],
+    [
+     "placed",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "place": {
+     "$ref": "place.place"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "blocked"
+  },
+  "close_drawer": {
+   "skill": "custom",
+   "inputs": {
+    "drawer": "str",
+    "bar_open": "Vec3"
+   },
+   "nodes": {
+    "push": {
+     "type": "script",
+     "script": "scripts/close_drawer/push_drawer.py",
+     "inputs": {
+      "drawer": {
+       "$ref": "in.drawer"
+      },
+      "bar_open": {
+       "$ref": "in.bar_open"
+      }
+     }
+    },
+    "closed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "push"
+    ],
+    [
+     "push",
+     "closed"
+    ],
+    [
+     "closed",
+     "END"
+    ]
+   ],
+   "outputs": {
+    "pushed_m": {
+     "$ref": "push.pushed_m"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "closed"
+    ]
+   },
+   "on_error": "failed"
+  }
+ },
+ "nodes": {
+  "scene": {
+   "type": "subgraph",
+   "ref": "scene"
+  },
+  "open_drawer": {
+   "type": "subgraph",
+   "ref": "open_drawer",
+   "inputs": {
+    "drawer": {
+     "$ref": "scene.drawer"
+    },
+    "table_z": {
+     "$ref": "scene.table_z"
+    }
+   }
+  },
+  "grasp_mug": {
+   "type": "subgraph",
+   "ref": "grasp_mug",
+   "inputs": {
+    "mug": {
+     "$ref": "scene.mug"
+    },
+    "table_z": {
+     "$ref": "scene.table_z"
+    },
+    "drawer": {
+     "$ref": "scene.drawer"
+    }
+   }
+  },
+  "place_mug": {
+   "type": "subgraph",
+   "ref": "place_mug",
+   "inputs": {
+    "drawer": {
+     "$ref": "scene.drawer"
+    },
+    "bar_open": {
+     "$ref": "open_drawer.bar_open"
+    },
+    "opened_m": {
+     "$ref": "open_drawer.opened_m"
+    },
+    "bottom_below_tcp": {
+     "$ref": "grasp_mug.bottom_below_tcp"
+    },
+    "handle_dir": {
+     "$ref": "grasp_mug.handle_dir"
+    }
+   }
+  },
+  "close_drawer": {
+   "type": "subgraph",
+   "ref": "close_drawer",
+   "inputs": {
+    "drawer": {
+     "$ref": "scene.drawer"
+    },
+    "bar_open": {
+     "$ref": "open_drawer.bar_open"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "scene"
+  ]
+ ],
+ "conditional_edges": {
+  "scene": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "open_drawer",
+    "not_found": "abort"
+   }
+  },
+  "open_drawer": {
+   "router_field": "exit",
+   "mapping": {
+    "opened": "grasp_mug",
+    "failed": "abort"
+   }
+  },
+  "grasp_mug": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place_mug",
+    "failed": "abort"
+   }
+  },
+  "place_mug": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "close_drawer",
+    "blocked": "abort"
+   }
+  },
+  "close_drawer": {
+   "router_field": "exit",
+   "mapping": {
+    "closed": "done",
+    "failed": "abort"
+   }
+  }
+ }
+}

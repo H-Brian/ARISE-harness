@@ -1,0 +1,71 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "check_success_every_frame": true,
+    "env_name": "click_bell",
+    "objects": [
+      "bell (050_bell, one of 2 models, static, button on top)"
+    ],
+    "randomized": [
+      "bell model and position"
+    ],
+    "reset_text": "The bell stands at x in [-0.25, -0.05] or [0.05, 0.25], y in [-0.2, 0.0], fixed to the table. Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/click_bell_gapdev.json",
+      "final": "{bench_root}/splits/click_bell_gapfinal.json"
+    },
+    "success_text": "At some moment the gripper on the bell's side (left if the bell is at x < 0, else right) is closed and touches the bell within 2.5 cm in x and y and 3 cm in z of the bell's top-centre contact point (the button). Once that holds the task counts as done (the check latches); this harness evaluates it at every recorded frame, as RoboTwin's evaluation does after every step.",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 400,
+        "num_trials": 200,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 400,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "Press the bell's top button with the closed gripper of the arm on the bell's side, so that the task's native success check holds at some recorded frame of the episode (RoboTwin's evaluation checks after every step and stops at the first success), within 400 recorded frames.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_click_bell",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's click_bell task: press the top of the bell with a closed gripper.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (bell) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

@@ -1,0 +1,72 @@
+{
+  "environment": {
+    "adapter": "arise.backends.robotwin.backend:RoboTwinBackend",
+    "benchmark": "RoboTwin 2.0",
+    "camera_height": 240,
+    "camera_width": 320,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "env_name": "place_bread_basket",
+    "objects": [
+      "bread basket (076_breadbasket, one of 5 models, at x = 0, y = -0.2)",
+      "one or two breads (075_bread, models drawn from 5; the scene places a second only if it finds room)"
+    ],
+    "randomized": [
+      "basket model and rotation",
+      "number of breads (1-2), their models, positions and rotations"
+    ],
+    "reset_text": "The basket stands at x = 0, y = -0.2 with a random rotation about the vertical; each bread starts at x in [-0.27, -0.15] or [0.15, 0.27], y in [-0.2, 0.05], rotated up to pi/4 about the vertical, at least 10 cm from the basket and from the other bread. Usually two breads (they can be on the same side or on both sides). Table, lighting, robot start pose and cameras are fixed (demo_clean).",
+    "scene_seeds": {
+      "development": "{bench_root}/splits/place_bread_basket_gapdev.json",
+      "final": "{bench_root}/splits/place_bread_basket_gapfinal.json"
+    },
+    "success_text": "Every bread's origin must be within 5 cm in x and in y of the basket's origin and above z = 0.73 m; both grippers open.",
+    "task_config": "demo_clean"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">=",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "splits": {
+      "development": {
+        "horizon": 700,
+        "num_trials": 200,
+        "seed_start": 8500000
+      },
+      "final": {
+        "horizon": 700,
+        "num_trials": 500,
+        "seed_start": 8600000
+      }
+    }
+  },
+  "goal": "End with every bread in the basket, with both grippers open, so that the task's native success check holds when the graph finishes, within 700 recorded frames.",
+  "graph_profile": {
+    "name": "privileged",
+    "perception": "simulator",
+    "runtime_privileged": true,
+    "debug_privileged": true,
+    "cameras": [
+      "head_camera",
+      "front_camera",
+      "left_camera",
+      "right_camera"
+    ],
+    "camera_width": 320,
+    "camera_height": 240,
+    "skill_registries": []
+  },
+  "id": "robotwin_place_bread_basket",
+  "language_description": "Two aloha-agilex arms in RoboTwin 2.0's place_bread_basket task: put the bread into the basket (one or two loaves).",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "task Actor poses (breadbasket; bread_0, bread_1 through the sim tools) and both gripper-centre poses"
+  },
+  "schema_version": "agent2policy-task/2"
+}

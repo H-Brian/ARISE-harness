@@ -1,0 +1,615 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "bowl_on_stove",
+  "description": "Put the bowl on the stove (vision-only). One attempt, then one bounded retry chain after backing off."
+ },
+ "nodes": {
+  "perceive_scene": {
+   "type": "subgraph",
+   "ref": "perceive_scene"
+  },
+  "grasp_bowl": {
+   "type": "subgraph",
+   "ref": "grasp_bowl"
+  },
+  "place_on_stove": {
+   "type": "subgraph",
+   "ref": "place_on_stove"
+  },
+  "verify_placement": {
+   "type": "subgraph",
+   "ref": "verify_placement"
+  },
+  "recover": {
+   "type": "subgraph",
+   "ref": "recover"
+  },
+  "perceive_scene_retry": {
+   "type": "subgraph",
+   "ref": "perceive_scene"
+  },
+  "grasp_bowl_retry": {
+   "type": "subgraph",
+   "ref": "grasp_bowl"
+  },
+  "place_on_stove_retry": {
+   "type": "subgraph",
+   "ref": "place_on_stove"
+  },
+  "verify_placement_retry": {
+   "type": "subgraph",
+   "ref": "verify_placement"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive_scene"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive_scene": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp_bowl",
+    "not_found": "recover"
+   }
+  },
+  "grasp_bowl": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place_on_stove",
+    "missed": "recover"
+   }
+  },
+  "place_on_stove": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "verify_placement",
+    "blocked": "recover"
+   }
+  },
+  "verify_placement": {
+   "router_field": "exit",
+   "mapping": {
+    "on_stove": "done",
+    "not_placed": "recover"
+   }
+  },
+  "recover": {
+   "router_field": "exit",
+   "mapping": {
+    "ready": "perceive_scene_retry",
+    "stuck": "abort"
+   }
+  },
+  "perceive_scene_retry": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp_bowl_retry",
+    "not_found": "abort"
+   }
+  },
+  "grasp_bowl_retry": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place_on_stove_retry",
+    "missed": "abort"
+   }
+  },
+  "place_on_stove_retry": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "verify_placement_retry",
+    "blocked": "abort"
+   }
+  },
+  "verify_placement_retry": {
+   "router_field": "exit",
+   "mapping": {
+    "on_stove": "done",
+    "not_placed": "abort"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive_scene": {
+   "skill": "localizing-bowl-and-burner",
+   "inputs": {},
+   "outputs": {
+    "bowl_obb": {
+     "$ref": "locate.bowl_obb"
+    },
+    "bowl_center": {
+     "$ref": "locate.bowl_center"
+    },
+    "bowl_radius": {
+     "$ref": "locate.bowl_radius"
+    },
+    "bowl_top_z": {
+     "$ref": "locate.bowl_top_z"
+    },
+    "stove_obb": {
+     "$ref": "locate.stove_obb"
+    },
+    "stove_center": {
+     "$ref": "locate.stove_center"
+    },
+    "stove_top_z": {
+     "$ref": "locate.stove_top_z"
+    },
+    "table_z": {
+     "$ref": "locate.table_z"
+    },
+    "grasp_side_deg": {
+     "$ref": "locate.grasp_side_deg"
+    }
+   },
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "locate": {
+     "type": "script",
+     "script": "scripts/perceive_scene/locate_bowl_and_stove.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      },
+      "camera_name": "agentview"
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "locate"
+    ],
+    [
+     "locate",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "grasp_bowl": {
+   "skill": "grasping-bowl-rim",
+   "inputs": {
+    "bowl_center": "Vec3",
+    "bowl_radius": "float",
+    "bowl_top_z": "float",
+    "table_z": "float",
+    "grasp_side_deg": "float"
+   },
+   "outputs": {
+    "grasp_pose": {
+     "$ref": "plan.grasp_pose"
+    },
+    "grasp_offset_xy": {
+     "$ref": "plan.grasp_offset_xy"
+    }
+   },
+   "nodes": {
+    "ee_now": {
+     "type": "tool",
+     "tool": "robot.get_ee_pose"
+    },
+    "plan": {
+     "type": "script",
+     "script": "scripts/grasp_bowl/compute_rim_grasp.py",
+     "inputs": {
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "bowl_radius": {
+       "$ref": "in.bowl_radius"
+      },
+      "bowl_top_z": {
+       "$ref": "in.bowl_top_z"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "ee_pose": {
+       "$ref": "ee_now"
+      },
+      "side_deg": {
+       "$ref": "in.grasp_side_deg"
+      }
+     }
+    },
+    "open": {
+     "type": "tool",
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "settle_steps": 1
+     }
+    },
+    "approach": {
+     "type": "script",
+     "script": "scripts/grasp_bowl/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.pregrasp_pose"
+      },
+      "accept_m": 0.015
+     }
+    },
+    "descend": {
+     "type": "script",
+     "script": "scripts/grasp_bowl/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.grasp_pose"
+      },
+      "accept_m": 0.01
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "settle_steps": 12
+     }
+    },
+    "lift": {
+     "type": "script",
+     "script": "scripts/grasp_bowl/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "plan.lift_pose"
+      },
+      "accept_m": 0.03
+     }
+    },
+    "look": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "check": {
+     "type": "script",
+     "script": "scripts/grasp_bowl/check_hold.py",
+     "inputs": {
+      "observation": {
+       "$ref": "look"
+      }
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "ee_now"
+    ],
+    [
+     "ee_now",
+     "plan"
+    ],
+    [
+     "plan",
+     "open"
+    ],
+    [
+     "open",
+     "approach"
+    ],
+    [
+     "approach",
+     "descend"
+    ],
+    [
+     "descend",
+     "close"
+    ],
+    [
+     "close",
+     "lift"
+    ],
+    [
+     "lift",
+     "look"
+    ],
+    [
+     "look",
+     "check"
+    ],
+    [
+     "check",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "missed"
+  },
+  "place_on_stove": {
+   "skill": "placing-held-bowl-on-burner",
+   "inputs": {
+    "stove_center": "Vec3",
+    "stove_top_z": "float",
+    "table_z": "float",
+    "grasp_pose": "Se3Pose",
+    "grasp_offset_xy": "Vec3"
+   },
+   "outputs": {
+    "drop_pose": {
+     "$ref": "compute_drop.drop_pose"
+    }
+   },
+   "nodes": {
+    "compute_drop": {
+     "type": "script",
+     "script": "scripts/place_on_stove/compute_drop.py",
+     "inputs": {
+      "stove_center": {
+       "$ref": "in.stove_center"
+      },
+      "stove_top_z": {
+       "$ref": "in.stove_top_z"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "grasp_pose": {
+       "$ref": "in.grasp_pose"
+      },
+      "grasp_offset_xy": {
+       "$ref": "in.grasp_offset_xy"
+      }
+     }
+    },
+    "move_above": {
+     "type": "script",
+     "script": "scripts/place_on_stove/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "compute_drop.approach_pose"
+      },
+      "accept_m": 0.015
+     }
+    },
+    "lower": {
+     "type": "script",
+     "script": "scripts/place_on_stove/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "compute_drop.drop_pose"
+      },
+      "accept_m": 0.015
+     }
+    },
+    "release": {
+     "type": "tool",
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "settle_steps": 12
+     }
+    },
+    "retreat": {
+     "type": "script",
+     "script": "scripts/place_on_stove/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "compute_drop.retreat_pose"
+      },
+      "accept_m": 0.05
+     }
+    },
+    "placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "compute_drop"
+    ],
+    [
+     "compute_drop",
+     "move_above"
+    ],
+    [
+     "move_above",
+     "lower"
+    ],
+    [
+     "lower",
+     "release"
+    ],
+    [
+     "release",
+     "retreat"
+    ],
+    [
+     "retreat",
+     "placed"
+    ],
+    [
+     "placed",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "blocked"
+  },
+  "verify_placement": {
+   "skill": "verifying-bowl-on-burner",
+   "inputs": {
+    "stove_center": "Vec3",
+    "stove_top_z": "float"
+   },
+   "outputs": {
+    "offset_m": {
+     "$ref": "check.offset_m"
+    }
+   },
+   "nodes": {
+    "look": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "check": {
+     "type": "script",
+     "script": "scripts/verify_placement/check_on_stove.py",
+     "inputs": {
+      "observation": {
+       "$ref": "look"
+      },
+      "stove_center": {
+       "$ref": "in.stove_center"
+      },
+      "stove_top_z": {
+       "$ref": "in.stove_top_z"
+      }
+     }
+    },
+    "on_stove": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "look"
+    ],
+    [
+     "look",
+     "check"
+    ],
+    [
+     "check",
+     "on_stove"
+    ],
+    [
+     "on_stove",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "on_stove"
+    ]
+   },
+   "on_error": "not_placed"
+  },
+  "recover": {
+   "skill": "backing-off-to-survey",
+   "inputs": {},
+   "outputs": {
+    "pose": {
+     "$ref": "back_off.pose"
+    }
+   },
+   "nodes": {
+    "open": {
+     "type": "tool",
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "settle_steps": 8
+     }
+    },
+    "survey_pose": {
+     "type": "script",
+     "script": "scripts/recover/clear_view_pose.py"
+    },
+    "back_off": {
+     "type": "script",
+     "script": "scripts/recover/move.py",
+     "inputs": {
+      "pose": {
+       "$ref": "survey_pose.pose"
+      },
+      "accept_m": 0.05
+     }
+    },
+    "settle": {
+     "type": "tool",
+     "tool": "robot.wait_steps",
+     "inputs": {
+      "steps": 5
+     }
+    },
+    "ready": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "open"
+    ],
+    [
+     "open",
+     "survey_pose"
+    ],
+    [
+     "survey_pose",
+     "back_off"
+    ],
+    [
+     "back_off",
+     "settle"
+    ],
+    [
+     "settle",
+     "ready"
+    ],
+    [
+     "ready",
+     "END"
+    ]
+   ],
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "ready"
+    ]
+   },
+   "on_error": "stuck"
+  }
+ }
+}

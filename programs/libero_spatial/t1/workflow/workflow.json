@@ -1,0 +1,343 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "bowl_next_to_ramekin_onto_plate",
+  "description": "Pick up the black bowl next to the ramekin and place it on the plate. Vision: agentview RGB-D height-slice segmentation; top-down rim grasp; carry and lower onto the plate."
+ },
+ "nodes": {
+  "perceive": {
+   "type": "subgraph",
+   "ref": "perceive_sg"
+  },
+  "grasp": {
+   "type": "subgraph",
+   "ref": "grasp_sg"
+  },
+  "transport": {
+   "type": "subgraph",
+   "ref": "transport_sg"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure",
+   "recovery": [
+    {
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "settle_steps": 5
+     }
+    }
+   ]
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "perceive"
+  ]
+ ],
+ "conditional_edges": {
+  "perceive": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "grasp",
+    "not_found": "abort"
+   }
+  },
+  "grasp": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "transport",
+    "failed": "abort"
+   }
+  },
+  "transport": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "blocked": "abort"
+   }
+  }
+ },
+ "subgraphs": {
+  "perceive_sg": {
+   "inputs": {},
+   "outputs": {
+    "bowl_center": {
+     "$ref": "locate.bowl_center"
+    },
+    "plate_center": {
+     "$ref": "locate.plate_center"
+    }
+   },
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "locate": {
+     "type": "script",
+     "script": "scripts/perceive/locate_scene.py",
+     "inputs": {
+      "cameras": {
+       "$ref": "observe.cameras"
+      }
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "locate"
+    ],
+    [
+     "locate",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "grasp_sg": {
+   "inputs": {
+    "bowl_center": "Vec3"
+   },
+   "outputs": {
+    "grasp_tcp": {
+     "$ref": "check_grip.grasp_tcp"
+    }
+   },
+   "nodes": {
+    "hover": {
+     "type": "script",
+     "script": "scripts/grasp/move_tcp.py",
+     "inputs": {
+      "anchor": {
+       "$ref": "in.bowl_center"
+      },
+      "z": 0.2,
+      "max_steps": 80,
+      "accept_err": 0.03,
+      "dx": -0.047,
+      "yaw_deg": 90.0
+     }
+    },
+    "descend": {
+     "type": "script",
+     "script": "scripts/grasp/move_tcp.py",
+     "inputs": {
+      "anchor": {
+       "$ref": "in.bowl_center"
+      },
+      "z": 0.139,
+      "max_steps": 40,
+      "accept_err": 0.015,
+      "dx": -0.047,
+      "yaw_deg": 90.0
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "settle_steps": 15
+     }
+    },
+    "check_grip": {
+     "type": "script",
+     "script": "scripts/grasp/check_grip.py",
+     "inputs": {}
+    },
+    "grasped": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "hover"
+    ],
+    [
+     "hover",
+     "descend"
+    ],
+    [
+     "descend",
+     "close"
+    ],
+    [
+     "close",
+     "check_grip"
+    ],
+    [
+     "check_grip",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "transport_sg": {
+   "inputs": {
+    "bowl_center": "Vec3",
+    "plate_center": "Vec3",
+    "grasp_tcp": "Vec3"
+   },
+   "outputs": {},
+   "nodes": {
+    "lift": {
+     "type": "script",
+     "script": "scripts/grasp/move_tcp.py",
+     "inputs": {
+      "anchor": {
+       "$ref": "in.grasp_tcp"
+      },
+      "z": 0.08,
+      "max_steps": 30,
+      "accept_err": 0.03,
+      "yaw_deg": 90.0
+     }
+    },
+    "target": {
+     "type": "script",
+     "script": "scripts/transport/plate_target.py",
+     "inputs": {
+      "plate_center": {
+       "$ref": "in.plate_center"
+      },
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "grasp_tcp": {
+       "$ref": "in.grasp_tcp"
+      },
+      "bias_x": 0.015
+     }
+    },
+    "carry": {
+     "type": "script",
+     "script": "scripts/grasp/move_tcp.py",
+     "inputs": {
+      "anchor": {
+       "$ref": "target.tcp_target"
+      },
+      "z": 0.22,
+      "max_steps": 60,
+      "accept_err": 0.02,
+      "settle_rounds": 0,
+      "yaw_deg": 90.0
+     }
+    },
+    "lower": {
+     "type": "script",
+     "script": "scripts/grasp/move_tcp.py",
+     "inputs": {
+      "anchor": {
+       "$ref": "target.tcp_target"
+      },
+      "z": 0.165,
+      "max_steps": 40,
+      "accept_err": 0.02,
+      "yaw_deg": 90.0
+     }
+    },
+    "release": {
+     "type": "tool",
+     "tool": "robot.open_gripper",
+     "inputs": {
+      "settle_steps": 20
+     }
+    },
+    "retreat": {
+     "type": "script",
+     "script": "scripts/grasp/move_tcp.py",
+     "inputs": {
+      "anchor": {
+       "$ref": "target.tcp_target"
+      },
+      "z": 0.25,
+      "max_steps": 25,
+      "accept_err": 0.05,
+      "yaw_deg": 90.0
+     }
+    },
+    "placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "lift"
+    ],
+    [
+     "lift",
+     "target"
+    ],
+    [
+     "target",
+     "carry"
+    ],
+    [
+     "carry",
+     "lower"
+    ],
+    [
+     "lower",
+     "release"
+    ],
+    [
+     "release",
+     "retreat"
+    ],
+    [
+     "retreat",
+     "placed"
+    ],
+    [
+     "placed",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "blocked"
+  }
+ }
+}

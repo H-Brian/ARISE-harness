@@ -1,0 +1,723 @@
+{
+ "version": 3,
+ "meta": {
+  "name": "open_top_drawer_put_bowl_inside",
+  "description": "Open the top drawer and put the bowl inside (vision-only: depth-located handle and bowl rim)."
+ },
+ "nodes": {
+  "cabinet": {
+   "type": "subgraph",
+   "ref": "cabinet_sg"
+  },
+  "bowl": {
+   "type": "subgraph",
+   "ref": "bowl_sg"
+  },
+  "stage_bowl": {
+   "type": "subgraph",
+   "ref": "stage_sg"
+  },
+  "open_drawer": {
+   "type": "subgraph",
+   "ref": "open_drawer_sg"
+  },
+  "pick_bowl": {
+   "type": "subgraph",
+   "ref": "pick_bowl_sg"
+  },
+  "place": {
+   "type": "subgraph",
+   "ref": "place_sg"
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "abort": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "cabinet"
+  ]
+ ],
+ "conditional_edges": {
+  "cabinet": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "bowl",
+    "not_found": "abort"
+   }
+  },
+  "bowl": {
+   "router_field": "exit",
+   "mapping": {
+    "found": "stage_bowl",
+    "not_found": "abort"
+   }
+  },
+  "stage_bowl": {
+   "router_field": "exit",
+   "mapping": {
+    "staged": "open_drawer",
+    "failed": "abort"
+   }
+  },
+  "open_drawer": {
+   "router_field": "exit",
+   "mapping": {
+    "opened": "pick_bowl",
+    "failed": "abort"
+   }
+  },
+  "pick_bowl": {
+   "router_field": "exit",
+   "mapping": {
+    "grasped": "place",
+    "failed": "abort"
+   }
+  },
+  "place": {
+   "router_field": "exit",
+   "mapping": {
+    "placed": "done",
+    "blocked": "abort"
+   }
+  }
+ },
+ "subgraphs": {
+  "cabinet_sg": {
+   "skill": "locating-fixture-faces",
+   "inputs": {},
+   "outputs": {
+    "handle": {
+     "$ref": "locate_handle.handle"
+    },
+    "bar_back_y": {
+     "$ref": "locate_handle.bar_back_y"
+    },
+    "face_y": {
+     "$ref": "locate_handle.face_y"
+    },
+    "cabinet_top_z": {
+     "$ref": "locate_handle.cabinet_top_z"
+    },
+    "drawer_center_x": {
+     "$ref": "locate_handle.drawer_center_x"
+    }
+   },
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "locate_face": {
+     "type": "script",
+     "script": "scripts/perceive/locate_fixture_face.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      },
+      "camera_name": "agentview",
+      "work_volume": [
+       [
+        0.5,
+        0.9
+       ],
+       [
+        -0.22,
+        -0.09
+       ],
+       [
+        0.0,
+        0.23
+       ]
+      ],
+      "facing": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "width_range_m": [
+       0.18,
+       0.36
+      ]
+     }
+    },
+    "locate_handle": {
+     "type": "script",
+     "script": "scripts/perceive/locate_handle.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      },
+      "face_center": {
+       "$ref": "locate_face.face_center"
+      },
+      "top_z": {
+       "$ref": "locate_face.top_z"
+      },
+      "camera_name": "agentview"
+     }
+    },
+    "face_gate": {
+     "type": "script",
+     "script": "scripts/perceive/require_found.py",
+     "inputs": {
+      "route": {
+       "$ref": "locate_face.route"
+      },
+      "evidence": {
+       "$ref": "locate_face.evidence"
+      }
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "locate_face"
+    ],
+    [
+     "locate_face",
+     "face_gate"
+    ],
+    [
+     "face_gate",
+     "locate_handle"
+    ],
+    [
+     "locate_handle",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "bowl_sg": {
+   "skill": "perceiving-objects-by-height",
+   "inputs": {},
+   "outputs": {
+    "bowl_center": {
+     "$ref": "fit_rim.bowl_center"
+    },
+    "rim_z": {
+     "$ref": "fit_rim.rim_z"
+    },
+    "radius": {
+     "$ref": "fit_rim.radius"
+    },
+    "table_z": {
+     "$ref": "fit_rim.table_z"
+    }
+   },
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "perceive": {
+     "type": "script",
+     "script": "scripts/perceive/perceive_by_height.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      },
+      "camera_name": "robot0_eye_in_hand",
+      "min_height_m": 0.025,
+      "max_height_m": 0.075,
+      "max_footprint_m": 0.16,
+      "min_points": 400,
+      "select": "nearest",
+      "near": [
+       0.575,
+       0.0,
+       0.0
+      ],
+      "roi_center": [
+       0.575,
+       0.0,
+       0.0
+      ],
+      "roi_radius_m": 0.11
+     }
+    },
+    "fit_rim": {
+     "type": "script",
+     "script": "scripts/perceive/fit_bowl.py",
+     "inputs": {
+      "cloud": {
+       "$ref": "perceive.cloud"
+      },
+      "obb": {
+       "$ref": "perceive.obb"
+      }
+     }
+    },
+    "gate": {
+     "type": "script",
+     "script": "scripts/perceive/require_found.py",
+     "inputs": {
+      "route": {
+       "$ref": "perceive.route"
+      },
+      "evidence": {
+       "$ref": "perceive.evidence"
+      }
+     }
+    },
+    "found": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "perceive"
+    ],
+    [
+     "perceive",
+     "gate"
+    ],
+    [
+     "gate",
+     "fit_rim"
+    ],
+    [
+     "fit_rim",
+     "found"
+    ],
+    [
+     "found",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "not_found"
+  },
+  "stage_sg": {
+   "skill": "custom-parking-bowl",
+   "inputs": {
+    "bowl_center": "Vec3",
+    "rim_z": "float",
+    "radius": "float",
+    "table_z": "float"
+   },
+   "outputs": {
+    "staged_center": {
+     "$ref": "stage.staged_center"
+    }
+   },
+   "nodes": {
+    "choose_spot": {
+     "type": "script",
+     "script": "scripts/perceive/choose_staging.py",
+     "inputs": {
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "radius": {
+       "$ref": "in.radius"
+      }
+     }
+    },
+    "grasp": {
+     "type": "script",
+     "script": "scripts/bowl/grasp_bowl.py",
+     "inputs": {
+      "bowl_center": {
+       "$ref": "in.bowl_center"
+      },
+      "rim_z": {
+       "$ref": "in.rim_z"
+      },
+      "radius": {
+       "$ref": "in.radius"
+      }
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "settle_steps": 10
+     }
+    },
+    "stage": {
+     "type": "script",
+     "script": "scripts/stage/stage_on_table.py",
+     "inputs": {
+      "grasp_pose": {
+       "$ref": "grasp.grasp_pose"
+      },
+      "hand_offset": {
+       "$ref": "grasp.hand_offset"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      },
+      "rotation": {
+       "$ref": "grasp.rotation"
+      },
+      "spot": {
+       "$ref": "choose_spot.spot"
+      }
+     }
+    },
+    "staged": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "choose_spot"
+    ],
+    [
+     "choose_spot",
+     "grasp"
+    ],
+    [
+     "grasp",
+     "close"
+    ],
+    [
+     "close",
+     "stage"
+    ],
+    [
+     "stage",
+     "staged"
+    ],
+    [
+     "staged",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "staged"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "open_drawer_sg": {
+   "skill": "custom-opening-drawers",
+   "inputs": {
+    "handle": "Vec3",
+    "bar_back_y": "float",
+    "cabinet_top_z": "float",
+    "face_y": "float",
+    "drawer_center_x": "float"
+   },
+   "outputs": {
+    "target_x": {
+     "$ref": "measure.target_x"
+    },
+    "target_y": {
+     "$ref": "measure.target_y"
+    },
+    "floor_z": {
+     "$ref": "measure.floor_z"
+    },
+    "opening_m": {
+     "$ref": "measure.opening_m"
+    }
+   },
+   "nodes": {
+    "grasp_handle": {
+     "type": "script",
+     "script": "scripts/drawer/grasp_handle.py",
+     "inputs": {
+      "handle": {
+       "$ref": "in.handle"
+      },
+      "face_y": {
+       "$ref": "in.face_y"
+      },
+      "bar_back_y": {
+       "$ref": "in.bar_back_y"
+      }
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "settle_steps": 8
+     }
+    },
+    "pull": {
+     "type": "script",
+     "script": "scripts/drawer/pull_open.py",
+     "inputs": {
+      "rotation": {
+       "$ref": "grasp_handle.rotation"
+      }
+     }
+    },
+    "measure": {
+     "type": "script",
+     "script": "scripts/drawer/measure_drawer.py",
+     "inputs": {
+      "face_y": {
+       "$ref": "in.face_y"
+      },
+      "drawer_center_x": {
+       "$ref": "in.drawer_center_x"
+      },
+      "cabinet_top_z": {
+       "$ref": "in.cabinet_top_z"
+      },
+      "pulled_m": {
+       "$ref": "pull.pulled_m"
+      }
+     }
+    },
+    "opened": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "grasp_handle"
+    ],
+    [
+     "grasp_handle",
+     "close"
+    ],
+    [
+     "close",
+     "pull"
+    ],
+    [
+     "pull",
+     "measure"
+    ],
+    [
+     "measure",
+     "opened"
+    ],
+    [
+     "opened",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "opened"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "pick_bowl_sg": {
+   "skill": "custom-rim-grasp",
+   "inputs": {
+    "staged_center": "Vec3",
+    "rim_z": "float",
+    "radius": "float",
+    "table_z": "float"
+   },
+   "outputs": {
+    "grasp_pose": {
+     "$ref": "grasp.grasp_pose"
+    },
+    "hand_offset": {
+     "$ref": "grasp.hand_offset"
+    },
+    "rotation": {
+     "$ref": "grasp.rotation"
+    }
+   },
+   "nodes": {
+    "relocate": {
+     "type": "script",
+     "script": "scripts/perceive/relocate_bowl.py",
+     "inputs": {
+      "staged_center": {
+       "$ref": "in.staged_center"
+      },
+      "rim_z": {
+       "$ref": "in.rim_z"
+      },
+      "radius": {
+       "$ref": "in.radius"
+      },
+      "table_z": {
+       "$ref": "in.table_z"
+      }
+     }
+    },
+    "grasp": {
+     "type": "script",
+     "script": "scripts/bowl/grasp_bowl.py",
+     "inputs": {
+      "bowl_center": {
+       "$ref": "relocate.bowl_center"
+      },
+      "rim_z": {
+       "$ref": "relocate.rim_z"
+      },
+      "radius": {
+       "$ref": "relocate.radius"
+      },
+      "tip_below_rim_m": 0.02
+     }
+    },
+    "close": {
+     "type": "tool",
+     "tool": "robot.close_gripper",
+     "inputs": {
+      "settle_steps": 16
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "relocate"
+    ],
+    [
+     "relocate",
+     "grasp"
+    ],
+    [
+     "grasp",
+     "close"
+    ],
+    [
+     "close",
+     "grasped"
+    ],
+    [
+     "grasped",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place_sg": {
+   "skill": "custom-placing-in-drawer",
+   "inputs": {
+    "target_x": "float",
+    "target_y": "float",
+    "floor_z": "float",
+    "cabinet_top_z": "float",
+    "grasp_pose": "Se3Pose",
+    "hand_offset": "Vec3",
+    "table_z": "float",
+    "rotation": "Quaternion"
+   },
+   "outputs": {
+    "bowl_drop_center": {
+     "$ref": "place.bowl_drop_center"
+    }
+   },
+   "nodes": {
+    "place": {
+     "type": "script",
+     "script": "scripts/place/place_bowl.py",
+     "inputs": {
+      "target_x": {
+       "$ref": "in.target_x"
+      },
+      "target_y": {
+       "$ref": "in.target_y"
+      },
+      "floor_z": {
+       "$ref": "in.floor_z"
+      },
+      "cabinet_top_z": {
+       "$ref": "in.cabinet_top_z"
+      },
+      "grasp_pose": {
+       "$ref": "in.grasp_pose"
+      },
+      "hand_offset": {
+       "$ref": "in.hand_offset"
+      },
+      "rotation": {
+       "$ref": "in.rotation"
+      },
+      "support_z": {
+       "$ref": "in.table_z"
+      }
+     }
+    },
+    "placed": {
+     "type": "noop"
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "place"
+    ],
+    [
+     "place",
+     "placed"
+    ],
+    [
+     "placed",
+     "END"
+    ]
+   ],
+   "conditional_edges": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "placed"
+    ]
+   },
+   "on_error": "blocked"
+  }
+ }
+}

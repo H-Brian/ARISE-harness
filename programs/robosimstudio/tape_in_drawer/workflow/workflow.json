@@ -1,0 +1,415 @@
+{
+ "version": 3,
+ "meta": {
+  "task": "tape",
+  "profile": "vision"
+ },
+ "subgraphs": {
+  "survey": {
+   "inputs": {},
+   "nodes": {
+    "observe": {
+     "type": "tool",
+     "tool": "robot.get_observation"
+    },
+    "locate": {
+     "type": "script",
+     "script": "scripts/survey_scene.py",
+     "inputs": {
+      "observation": {
+       "$ref": "observe"
+      }
+     }
+    },
+    "found": {
+     "type": "noop"
+    },
+    "not_found": {
+     "type": "noop"
+    },
+    "locate_route": {
+     "type": "router",
+     "script": "scripts/route_on.py",
+     "inputs": {
+      "route": {
+       "$ref": "locate.route"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "observe"
+    ],
+    [
+     "observe",
+     "locate"
+    ],
+    [
+     "found",
+     "END"
+    ],
+    [
+     "not_found",
+     "END"
+    ],
+    [
+     "locate",
+     "locate_route"
+    ]
+   ],
+   "conditional_edges": {
+    "locate_route": {
+     "router_field": null,
+     "mapping": {
+      "found": "found",
+      "not_found": "not_found"
+     }
+    }
+   },
+   "outputs": {
+    "tape": {
+     "$ref": "locate.tape"
+    },
+    "drawer": {
+     "$ref": "locate.drawer"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "found"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "pick_tape": {
+   "inputs": {
+    "tape": "Observation"
+   },
+   "nodes": {
+    "pick": {
+     "type": "script",
+     "script": "scripts/pick_tape.py",
+     "inputs": {
+      "tape": {
+       "$ref": "in.tape"
+      },
+      "free_step": 0.12,
+      "free_wp": 1,
+      "approach_step": 0.03,
+      "fine_wp": 1,
+      "close_settle": 12,
+      "lift_settle": false,
+      "lift_m": 0.06,
+      "pitches_deg": [
+       150.0,
+       135.0,
+       120.0
+      ],
+      "max_attempts": 3
+     }
+    },
+    "grasped": {
+     "type": "noop"
+    },
+    "missed": {
+     "type": "noop"
+    },
+    "unreachable": {
+     "type": "noop"
+    },
+    "pick_route": {
+     "type": "router",
+     "script": "scripts/route_on.py",
+     "inputs": {
+      "route": {
+       "$ref": "pick.route"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "pick"
+    ],
+    [
+     "grasped",
+     "END"
+    ],
+    [
+     "missed",
+     "END"
+    ],
+    [
+     "unreachable",
+     "END"
+    ],
+    [
+     "pick",
+     "pick_route"
+    ]
+   ],
+   "conditional_edges": {
+    "pick_route": {
+     "router_field": null,
+     "mapping": {
+      "grasped": "grasped",
+      "missed": "missed",
+      "unreachable": "unreachable"
+     }
+    }
+   },
+   "outputs": {
+    "center_in_tcp": {
+     "$ref": "pick.center_in_tcp"
+    },
+    "pitch_deg": {
+     "$ref": "pick.pitch_deg"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "grasped"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "place_tape": {
+   "inputs": {
+    "tape": "Observation",
+    "drawer": "Observation",
+    "center_in_tcp": "Vec3",
+    "pitch_deg": "float"
+   },
+   "nodes": {
+    "place": {
+     "type": "script",
+     "script": "scripts/place_tape.py",
+     "inputs": {
+      "tape": {
+       "$ref": "in.tape"
+      },
+      "drawer": {
+       "$ref": "in.drawer"
+      },
+      "center_in_tcp": {
+       "$ref": "in.center_in_tcp"
+      },
+      "pitch_deg": {
+       "$ref": "in.pitch_deg"
+      },
+      "free_step": 0.08,
+      "free_wp": 1,
+      "approach_step": 0.04,
+      "fine_wp": 1,
+      "open_settle": 8,
+      "lift_m": 0.05
+     }
+    },
+    "released": {
+     "type": "noop"
+    },
+    "unreachable": {
+     "type": "noop"
+    },
+    "place_route": {
+     "type": "router",
+     "script": "scripts/route_on.py",
+     "inputs": {
+      "route": {
+       "$ref": "place.route"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "place"
+    ],
+    [
+     "released",
+     "END"
+    ],
+    [
+     "unreachable",
+     "END"
+    ],
+    [
+     "place",
+     "place_route"
+    ]
+   ],
+   "conditional_edges": {
+    "place_route": {
+     "router_field": null,
+     "mapping": {
+      "released": "released",
+      "unreachable": "unreachable"
+     }
+    }
+   },
+   "outputs": {
+    "drop_center": {
+     "$ref": "place.drop_center"
+    }
+   },
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "released"
+    ]
+   },
+   "on_error": "failed"
+  },
+  "close_drawer": {
+   "inputs": {
+    "drawer": "Observation"
+   },
+   "nodes": {
+    "push": {
+     "type": "script",
+     "script": "scripts/close_drawer.py",
+     "inputs": {
+      "drawer": {
+       "$ref": "in.drawer"
+      },
+      "free_step": 0.12,
+      "free_wp": 1,
+      "push_step": 0.04,
+      "push_wp": 1,
+      "above_m": 0.03,
+      "end_settle": 9
+     }
+    },
+    "closed": {
+     "type": "noop"
+    },
+    "unreachable": {
+     "type": "noop"
+    },
+    "push_route": {
+     "type": "router",
+     "script": "scripts/route_on.py",
+     "inputs": {
+      "route": {
+       "$ref": "push.route"
+      }
+     }
+    }
+   },
+   "edges": [
+    [
+     "START",
+     "push"
+    ],
+    [
+     "closed",
+     "END"
+    ],
+    [
+     "unreachable",
+     "END"
+    ],
+    [
+     "push",
+     "push_route"
+    ]
+   ],
+   "conditional_edges": {
+    "push_route": {
+     "router_field": null,
+     "mapping": {
+      "closed": "closed",
+      "unreachable": "unreachable"
+     }
+    }
+   },
+   "outputs": {},
+   "exit": {
+    "router_field": null,
+    "success_values": [
+     "closed"
+    ]
+   },
+   "on_error": "failed"
+  }
+ },
+ "nodes": {
+  "survey": {
+   "type": "subgraph",
+   "ref": "survey"
+  },
+  "pick_tape": {
+   "type": "subgraph",
+   "ref": "pick_tape",
+   "inputs": {
+    "tape": {
+     "$ref": "survey.tape"
+    }
+   }
+  },
+  "place_tape": {
+   "type": "subgraph",
+   "ref": "place_tape",
+   "inputs": {
+    "tape": {
+     "$ref": "survey.tape"
+    },
+    "drawer": {
+     "$ref": "survey.drawer"
+    },
+    "center_in_tcp": {
+     "$ref": "pick_tape.center_in_tcp"
+    },
+    "pitch_deg": {
+     "$ref": "pick_tape.pitch_deg"
+    }
+   }
+  },
+  "close_drawer": {
+   "type": "subgraph",
+   "ref": "close_drawer",
+   "inputs": {
+    "drawer": {
+     "$ref": "survey.drawer"
+    }
+   }
+  },
+  "done": {
+   "type": "end",
+   "status": "success"
+  },
+  "failed": {
+   "type": "end",
+   "status": "failure"
+  }
+ },
+ "edges": [
+  [
+   "START",
+   "survey"
+  ],
+  [
+   "survey",
+   "pick_tape"
+  ],
+  [
+   "pick_tape",
+   "place_tape"
+  ],
+  [
+   "place_tape",
+   "close_drawer"
+  ],
+  [
+   "close_drawer",
+   "done"
+  ]
+ ],
+ "conditional_edges": {}
+}

@@ -1,0 +1,68 @@
+{
+  "environment": {
+    "adapter": "arise.backends.rss.backend:RssBackend",
+    "benchmark": "RoboSimStudio",
+    "cameras": [
+      "zed_left",
+      "left_wrist",
+      "right_wrist"
+    ],
+    "control_freq": 20,
+    "devices": [
+      2
+    ],
+    "env_name": "Tape_NominalDR",
+    "reference": "sims/rss_tasks_v2/tape_v2/randomization.md",
+    "rss": {
+      "root": "sims/rss_tasks_v2",
+      "task": "tape_v2/nominal_dr"
+    },
+    "slots_per_gpu": 16,
+    "source": "CPU tape-in-drawer RSS twin (key-box nominal cell, IKEA FJADERHARV box), realistic per-episode scene/image variation and camera jitter; v2 2026-11-17: box pose +-30 mm/+-10 deg, drawer opening 120-165 mm, arm start jitter +-0.05 rad"
+  },
+  "evaluation": {
+    "acceptance_success_rate": 0.98,
+    "comparator": ">",
+    "development_episode_budget": 3000,
+    "native_success_only": true,
+    "optimization_target": 1.0,
+    "speed": {
+      "optimize_throughput": true,
+      "time_limit_s": 150
+    },
+    "splits": {
+      "development": {
+        "horizon": 3000,
+        "num_trials": 200,
+        "seed_start": 5300000
+      },
+      "final": {
+        "horizon": 3000,
+        "num_trials": 500,
+        "seed_start": 5400000
+      }
+    }
+  },
+  "goal": "End with the top drawer of the white two-drawer box closed (less than 4 mm open) and the tape roll lying flat inside it, both at rest for 0.5 s, satisfying the task's native success predicate. Two i2rt YAM arms stand on the YAM cell's table; the tape roll lies flat on the mat and the box's top drawer starts pulled open. Every episode draws a new scene from the realistic randomization (tape and box size, mass, pose and drawer opening; table, backdrop, lighting and colours; camera pose and image effects); randomization.md in the workspace describes the ranges. The graph must follow the strategy of the four teleoperated demonstrations: the LEFT arm (arm 0) picks the tape roll up from the mat with a pinch on the annulus rim, then hands it over in the air to the RIGHT arm (arm 1), which receives it with a rim grasp (one finger inside the hole, one outside) while the left gripper opens; the right arm then places the roll flat into the open top drawer, and the drawer is pushed closed. The tape must not be put down between the pickup and the handover, and the right arm must not pick the tape from the mat itself. An episode that skips the handover is a failure for this task even if the native success predicate holds; verify the handover on every evaluated episode from the privileged debug traces (tape held by the left fingers alone, then by the right fingers alone, never resting on a surface in between) and report the handover rate alongside the success rate. One graph must solve all of them. The target is a success rate above 98% on the full 200-seed development split, and then above 98% on the 500-seed final split.",
+  "graph_profile": {
+    "name": "vision",
+    "perception": "vision",
+    "runtime_privileged": false,
+    "debug_privileged": true,
+    "cameras": [
+      "zed_left",
+      "left_wrist",
+      "right_wrist"
+    ],
+    "camera_width": 512,
+    "camera_height": 512,
+    "skill_registries": []
+  },
+  "id": "tape_handover_v2",
+  "language_description": "Pick up the tape roll with the left arm, hand it over to the right arm, put it in the top drawer and close the drawer.",
+  "privileged_state": {
+    "read_only": true,
+    "scope": "tape, drawer_box and top_drawer native poses and goal measurements; evaluator/debugging only for vision profile"
+  },
+  "schema_version": "agent2policy-task/2"
+}
