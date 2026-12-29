@@ -1,7 +1,7 @@
 [project]
 name = "arise"
 version = "0.1.0"
-description = "ARISE: AR Iterative Self-Improvement Harness. A coding agent writes a Graph-as-Policy program for a simulated robot task and checks it on development and held-out scenes."
+description = "ARISE Harness: AI Recursive Self-Improvement Harness. A coding agent writes a Graph-as-Policy program for a simulated robot task and checks it on development and held-out scenes."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

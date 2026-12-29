@@ -1,14 +1,18 @@
-# ARISE Harness: AR Iterative Self-Improvement Harness
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.svg"><img src="media/hero-light.svg" alt="ARISE Harness. No neural nets. No training. No human demos. Just code." width="100%"></picture></h1>
 
-Part of the [Agentic Robotics Toolkit](https://github.com/ehehee/agentic-robotics-toolkit) and [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation)
+**ARISE Harness** is an AI recursive self-improvement harness for robots. A coding agent writes a program for a robot task and refines it until it succeeds at a high success rate on held-out scenes. The program that moves the robot is plain Python. Even perception is just code.
 
-ARISE Harness (AR Iterative Self-Improvement Harness) is a harness in which a coding agent writes a vision-based code program for a simulated robot task and refines it until it succeeds at a high success rate on held-out scenes.
+Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutomation/Berkeley-Agentic-Robotics-Toolkit) and [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
 
-<p align="center">
-  <a href="media/arise_harness_practice.mp4"><img src="media/arise_harness_practice.gif" alt="A robot arm repeatedly practising placing a square nut on a peg, next to a success-rate curve rising to 100%" width="75%"></a>
-</p>
+<a href="media/arise_harness_practice.mp4"><img src="media/arise_harness_practice.gif" alt="A robot arm practising placing a square nut on a peg until it succeeds" width="100%"></a>
 
-The robot practises *MimicGen Square* again and again until it succeeds reliably.
+<table align="center">
+  <tr>
+    <td align="center" width="260"><h3>99.4%</h3>average held-out success</td>
+    <td align="center" width="260"><h3>21 tasks</h3>from 6 benchmarks, in simulation</td>
+    <td align="center" width="260"><h3>500 scenes</h3>held out for every task</td>
+  </tr>
+</table>
 
 ## 🚀 Quick start
 
@@ -31,28 +35,46 @@ envs/mimicgen/bin/python scripts/write.py --task mimicgen/mg1_coffee_d1 --out wo
 
 Needs Linux, an NVIDIA GPU, [uv](https://docs.astral.sh/uv/) and [Claude Code](https://docs.anthropic.com/en/docs/claude-code).
 
-## ⚙️ How it works
+## 🔁 How it works
 
-- **Workspace.** The agent gets an isolated workspace with the task, a measured briefing of the simulator, the program's tools and a catalog of skills.
-- **Vision-only program.** The program sees only the calibrated RGB-D cameras and proprioception; the static check refuses any simulator access.
-- **Authoring.** The agent writes a [Graph-as-Policy](https://graph-robots.github.io/gap/) program in `workflow/` and iterates on development scenes with the GaP debug tools. Privileged simulator state is in the development reports, for debugging only.
-- **Held-out check.** The program runs once on held-out scenes and is accepted at ≥97% success.
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="media/loop-dark.svg"><img src="media/loop-light.svg" alt="Write, run, diagnose, rewrite, until the program succeeds on held-out scenes" width="90%"></picture></p>
+
+- **Write.** The agent gets an isolated workspace with the task, a measured briefing of the simulator, the program's tools and a catalog of skills. It writes a [Graph-as-Policy](https://graph-robots.github.io/gap/) program, a graph whose nodes are short Python scripts.
+- **Run.** The program sees only calibrated RGB-D cameras and proprioception. A static check refuses any simulator access.
+- **Diagnose and rewrite.** The agent studies each failure on development scenes and improves the program. Simulator state appears in these reports for debugging only.
+- **Held-out check.** The finished program runs once on held-out scenes and is accepted at ≥97% success.
 
 What a program sees, the debug reports and the package layout are in [`arise/README.md`](arise/README.md).
 
 ## 🧩 Tasks
 
-| Benchmark | Tasks (`--task`) | Setup |
-|---|---|---|
-| robomimic | *robomimic Square* (`robomimic/square`) | `setup/robomimic.sh` |
-| MimicGen | *MimicGen Coffee*, *MimicGen Kitchen*, *MimicGen Three Piece Assembly* (`mimicgen/mg1_*_d1`) | `setup/mimicgen.sh` |
-| LIBERO | the ten *LIBERO-Long* tasks (`libero/libero10_t0` … `libero10_t9`) | `setup/libero.sh` |
-| RoboTwin 2.0 | *RoboTwin Click Bell*, *RoboTwin Turn Switch*, *RoboTwin Move Can Pot*, *RoboTwin Pick Dual Bottles*, *RoboTwin Blocks Ranking Size* (`robotwin/*`) | `setup/robotwin.sh` |
-| ALOHA sim | *ALOHA Insertion* (`aloha/act_insertion`) | `setup/aloha.sh` |
-| ManiSkill3 | *ManiSkill LiftPegUpright* (`maniskill/lift_peg_upright`) | `setup/maniskill.sh` |
-| SimScale | *SimScale Put Pot on Cooktop* (`yamlab/put_pot_on_cooktop`) | `setup/yamlab.sh` |
+Held-out success of one program per task, over 500 scenes each.
 
-The *DexMimicGen*, *Adroit* and *RoboCasa* tasks are in Agentic Data Curation.
+| Benchmark | Task | `--task` | Held-out success |
+|---|---|---|:---:|
+| **LIBERO**<br>`setup/libero.sh` | *LIBERO-Long 0*, both the alphabet soup and the tomato sauce in the basket | `libero/libero10_t0` | **100.0%** |
+|  | *LIBERO-Long 1*, both the cream cheese box and the butter in the basket | `libero/libero10_t1` | **98.4%** |
+|  | *LIBERO-Long 2*, turn on the stove and put the moka pot on it | `libero/libero10_t2` | **100.0%** |
+|  | *LIBERO-Long 3*, black bowl in the bottom drawer, then close it | `libero/libero10_t3` | **99.6%** |
+|  | *LIBERO-Long 4*, two mugs on two plates | `libero/libero10_t4` | **100.0%** |
+|  | *LIBERO-Long 5*, book in the back compartment of the caddy | `libero/libero10_t5` | **100.0%** |
+|  | *LIBERO-Long 6*, mug on the plate, chocolate pudding to its right | `libero/libero10_t6` | **98.4%** |
+|  | *LIBERO-Long 7*, both the alphabet soup and the cream cheese box in the basket | `libero/libero10_t7` | **99.8%** |
+|  | *LIBERO-Long 8*, both moka pots on the stove | `libero/libero10_t8` | **100.0%** |
+|  | *LIBERO-Long 9*, mug in the microwave, then close it | `libero/libero10_t9` | **99.4%** |
+| **MimicGen**<br>`setup/mimicgen.sh` | *MimicGen Coffee* | `mimicgen/mg1_coffee_d1` | **98.6%** |
+|  | *MimicGen Kitchen* | `mimicgen/mg1_kitchen_d1` | **98.2%** |
+|  | *MimicGen Three Piece Assembly* | `mimicgen/mg1_three_piece_assembly_d1` | **98.0%** |
+| **RoboTwin 2.0**<br>`setup/robotwin.sh` | *RoboTwin Click Bell* | `robotwin/click_bell` | **100.0%** |
+|  | *RoboTwin Move Can Pot* | `robotwin/move_can_pot` | **100.0%** |
+|  | *RoboTwin Blocks Ranking Size* | `robotwin/blocks_ranking_size` | **99.6%** |
+|  | *RoboTwin Pick Dual Bottles* | `robotwin/pick_dual_bottles` | **99.2%** |
+|  | *RoboTwin Turn Switch* | `robotwin/turn_switch` | **98.6%** |
+| **ALOHA sim**<br>`setup/aloha.sh` | *ALOHA Insertion* | `aloha/act_insertion` | **100.0%** |
+| **ManiSkill3**<br>`setup/maniskill.sh` | *ManiSkill LiftPegUpright* | `maniskill/lift_peg_upright` | **99.4%** |
+| **SimScale**<br>`setup/yamlab.sh` | *SimScale Put Pot on Cooktop* | `yamlab/put_pot_on_cooktop` | **100.0%** |
+
+*robomimic Square* (`robomimic/square`, `setup/robomimic.sh`) is also included. The *DexMimicGen*, *Adroit* and *RoboCasa* tasks are in [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
 
 ## 📄 License
 
