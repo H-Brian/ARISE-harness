@@ -22,7 +22,7 @@
     "reset_text": "The pot sits at the table centre (x = 0, y = 0) rotated up to pi/8 about the vertical; the can starts at x in [-0.3, -0.2] or [0.2, 0.3], y in [0.05, 0.15], with a random rotation about its own axis (up to pi/4). Table, lighting, robot start pose and cameras are fixed (demo_clean).",
     "scene_seeds": {
       "development": "{bench_root}/splits/move_can_pot_gapdev.json",
-      "final": "{bench_root}/splits/move_can_pot_gapfinal.json"
+      "final": "{bench_root}/splits/move_can_pot_gapfinal2.json"
     },
     "success_text": "With the arm side = the side the can starts on (left if x < 0): the can must be beside the pot on that side (left: pot.x - can.x in (0, 0.2); right: can.x - pot.x in (0, 0.2)), |pot.y - can.y| < 0.035, upright (its roll within 15 deg of the model's upright 90 deg and its pitch within 15 deg of 0), not raised (can z <= the pot's initial z + 1 mm), both grippers open. (RoboTwin's expert places it 18 cm from the pot centre along x, at the pot's y.)",
     "task_config": "demo_clean"
