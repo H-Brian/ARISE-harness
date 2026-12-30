@@ -9,7 +9,7 @@ Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutom
 <table align="center">
   <tr>
     <td align="center" width="260"><h3>99.3%</h3>average held-out success</td>
-    <td align="center" width="260"><h3>54 tasks</h3>from 9 benchmarks, in simulation</td>
+    <td align="center" width="260"><h3>54 tasks</h3>from 9 benchmarks</td>
     <td align="center" width="260"><h3>500 scenes</h3>held out for every task</td>
   </tr>
 </table>
