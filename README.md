@@ -4,7 +4,7 @@
 
 Part of the [Berkeley Agentic Robotics Toolkit](https://github.com/BerkeleyAutomation/Berkeley-Agentic-Robotics-Toolkit) and [Agentic Data Curation](https://github.com/YolandaXZhu/agentic-data-curation).
 
-<img src="media/arise_loop.webp" alt="Two robot arms hand over a roll of tape and close it in a drawer, next to the graph and the code that move them." width="100%">
+<img src="media/arise_loop.webp" alt="Two robot arms hand over a roll of tape and close it in a drawer, next to the graph and the code that move them. Then nine different start scenes for the same program." width="100%">
 
 <table align="center">
   <tr>
